@@ -1,0 +1,8 @@
+{
+  "id": "dogwifcoin",
+  "symbol": "wif",
+  "name": "dogwifhat",
+  "platforms": {
+    "solana": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+  }
+}

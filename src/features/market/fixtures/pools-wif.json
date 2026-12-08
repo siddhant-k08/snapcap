@@ -1,0 +1,249 @@
+{
+  "data": [
+    {
+      "id": "solana_EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_D6NdKrKNQPmRZCCnG1GqXtF7MMoHB7qR6GU5TkG59Qz1",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_8ewuF2o8ACro7fqWepZ3tKhkbBjndZU4Ldk9scRPw83d",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_6YxMPqMWHVq6NNdfH2cgJFWjK6fwa5KUbixgszauenbP",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_6B7HaigdotRyb3h5YQ487zfnTueEmUhXLLPccaaNq1ei",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_4y3oUrsJfSp431R3wJrWiaLxRPsnYtpkVJmoV2bYpBiy",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_BUDtsM1kuzNvuD8qr35JqSYEonC57t1DxTspranYSZKp",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_BHtY4w1m4gHLynDxx6RwmU75bNmBadfVcVcQmyWopump",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_HYEiWNG5s6SxU3x5t5AAD12VsCsxajM7svL84VFhcffR",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_6Rwcmkz9yiYVM5EzyMcr4JsQPGEAWhcUvLvfBperYnUt",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_2YaGc2iYZt44B5zn5Tvk59APbAn51xGekzNQAPF2PGn1",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_2mE5nZim4AgmD5TrJdgU8PRBSDm1y9HJNZdig1sKnBwz",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_5CiS9AxoSUFwwhmTC9FUef8EJMtjHaJE5f8vRNn4pump",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_GjYdVt5LSsp7J7uVDCb2svtQHGkmXcQR2tGGB8RqHtbb",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_2NffKvfZTcFj2tyoY1Ev84PkqxA7DZnstyv6EwELpump",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_32vFAmd12dTHMwo9g5QuCE9sgvdv72yUfK9PMP2dtBj7",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_21AErpiB8uSb94oQKRcwuHqyHF93njAxBSbdUrpupump",
+            "type": "token"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_6qgyDW4fHvpTAmfNZvPAuETEbVwRKFVAuuHfNzvEmPkY",
+      "type": "pool",
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+            "type": "token"
+          }
+        }
+      }
+    }
+  ],
+  "included": [
+    {
+      "id": "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "type": "token",
+      "attributes": {
+        "address": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+        "name": "dogwifhat",
+        "symbol": "$WIF",
+        "image_url": "https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg?1702499428",
+        "coingecko_coin_id": "dogwifcoin"
+      }
+    },
+    {
+      "id": "solana_5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump",
+      "type": "token",
+      "attributes": {
+        "address": "5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump",
+        "name": "cat wif sword",
+        "symbol": "swordcat",
+        "image_url": "https://coin-images.coingecko.com/coins/images/102178914/large/465867mc59y7ppfmmuqe2nzqnx61.?1790687694",
+        "coingecko_coin_id": "cat-wif-sword-2"
+      }
+    },
+    {
+      "id": "solana_6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr",
+      "type": "token",
+      "attributes": {
+        "address": "6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr",
+        "name": "wifout",
+        "symbol": "wifout",
+        "image_url": "https://coin-images.coingecko.com/coins/images/102178506/large/wifout.jpg?1789719061",
+        "coingecko_coin_id": "wifout-2"
+      }
+    },
+    {
+      "id": "solana_4y3oUrsJfSp431R3wJrWiaLxRPsnYtpkVJmoV2bYpBiy",
+      "type": "token",
+      "attributes": {
+        "address": "4y3oUrsJfSp431R3wJrWiaLxRPsnYtpkVJmoV2bYpBiy",
+        "name": "wifejak",
+        "symbol": "WIFE",
+        "image_url": "https://coin-images.coingecko.com/coins/images/37066/large/wifejakcoversquaregecko.jpg?1713179609",
+        "coingecko_coin_id": "wifejak"
+      }
+    },
+    {
+      "id": "solana_BHtY4w1m4gHLynDxx6RwmU75bNmBadfVcVcQmyWopump",
+      "type": "token",
+      "attributes": {
+        "address": "BHtY4w1m4gHLynDxx6RwmU75bNmBadfVcVcQmyWopump",
+        "name": "penguin wif backpack",
+        "symbol": "wifbag",
+        "image_url": "https://coin-images.coingecko.com/coins/images/69797/large/6cd92n4lkktunm87n5yu3kdqsc3y.?1759657399",
+        "coingecko_coin_id": "penguin-wif-backpack"
+      }
+    },
+    {
+      "id": "solana_6Rwcmkz9yiYVM5EzyMcr4JsQPGEAWhcUvLvfBperYnUt",
+      "type": "token",
+      "attributes": {
+        "address": "6Rwcmkz9yiYVM5EzyMcr4JsQPGEAWhcUvLvfBperYnUt",
+        "name": "Kitten Wif Hat",
+        "symbol": "KWIF",
+        "image_url": "https://coin-images.coingecko.com/coins/images/51031/large/logoCG.jpg?1729792010",
+        "coingecko_coin_id": "kitten-wif-hat"
+      }
+    },
+    {
+      "id": "solana_5CiS9AxoSUFwwhmTC9FUef8EJMtjHaJE5f8vRNn4pump",
+      "type": "token",
+      "attributes": {
+        "address": "5CiS9AxoSUFwwhmTC9FUef8EJMtjHaJE5f8vRNn4pump",
+        "name": "Santa Wif Hat",
+        "symbol": "WIFSANTA",
+        "image_url": "https://assets.geckoterminal.com/wgsdoj91uiluuk1f601ge2wvwcsc",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_2NffKvfZTcFj2tyoY1Ev84PkqxA7DZnstyv6EwELpump",
+      "type": "token",
+      "attributes": {
+        "address": "2NffKvfZTcFj2tyoY1Ev84PkqxA7DZnstyv6EwELpump",
+        "name": "cat wif helmet",
+        "symbol": "Sue",
+        "image_url": "https://coin-images.coingecko.com/coins/images/102175817/large/kz0h2cwpw1bqe2phtj24fqfgfqkp.?1787666112",
+        "coingecko_coin_id": "cat-wif-helmet"
+      }
+    },
+    {
+      "id": "solana_21AErpiB8uSb94oQKRcwuHqyHF93njAxBSbdUrpupump",
+      "type": "token",
+      "attributes": {
+        "address": "21AErpiB8uSb94oQKRcwuHqyHF93njAxBSbdUrpupump",
+        "name": "Dog wif hat",
+        "symbol": "Wif",
+        "image_url": "https://coin-images.coingecko.com/coins/images/38567/large/2024-06-07_16.20.09.jpg?1718007546",
+        "coingecko_coin_id": "wif-secondchance"
+      }
+    }
+  ]
+}

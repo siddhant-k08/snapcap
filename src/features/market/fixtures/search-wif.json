@@ -1,0 +1,39 @@
+{
+  "coins": [
+    {
+      "id": "dogwifcoin",
+      "name": "dogwifhat",
+      "symbol": "WIF",
+      "market_cap_rank": 197,
+      "large": "https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg"
+    },
+    {
+      "id": "catwifhat-2",
+      "name": "catwifhat",
+      "symbol": "$CWIF",
+      "market_cap_rank": 985,
+      "large": "https://coin-images.coingecko.com/coins/images/35267/large/download_%283%29.png"
+    },
+    {
+      "id": "dogwifjob",
+      "name": "DogWifJob",
+      "symbol": "JOB",
+      "market_cap_rank": 1682,
+      "large": "https://coin-images.coingecko.com/coins/images/102179816/large/dogwifjob.jpg"
+    },
+    {
+      "id": "catwifmask",
+      "name": "catwifmask",
+      "symbol": "MASK",
+      "market_cap_rank": 2783,
+      "large": "https://coin-images.coingecko.com/coins/images/66179/large/1000094640.jpg"
+    },
+    {
+      "id": "world-is-flat",
+      "name": "World is Flat",
+      "symbol": "WIF",
+      "market_cap_rank": 3250,
+      "large": "https://coin-images.coingecko.com/coins/images/102175446/large/our_logo_200.png"
+    }
+  ]
+}

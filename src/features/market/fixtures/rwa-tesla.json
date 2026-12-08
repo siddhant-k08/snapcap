@@ -1,0 +1,22 @@
+{
+  "id": "tesla",
+  "symbol": "tsla",
+  "name": "Tesla",
+  "asset_type": "stock",
+  "tokens": [
+    {
+      "id": "tesla-bstocks-tokenized-stock",
+      "symbol": "tslab",
+      "name": "Tesla (bStocks Tokenized Stock)",
+      "platforms": { "binance-smart-chain": "0x5b1910eaad6450e50f816082aa078c41f10c292f" },
+      "issuer_details": { "id": "bstocks-ecosystem", "name": "BTech Holdings Limited" }
+    },
+    {
+      "id": "tesla-xstock",
+      "symbol": "tslax",
+      "name": "Tesla xStock",
+      "platforms": { "solana": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB" },
+      "issuer_details": { "id": "xstocks-ecosystem", "name": "xStocks" }
+    }
+  ]
+}

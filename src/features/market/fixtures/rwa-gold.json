@@ -1,0 +1,22 @@
+{
+  "id": "gold",
+  "symbol": "xau",
+  "name": "Gold",
+  "asset_type": "commodity",
+  "tokens": [
+    {
+      "id": "tether-gold",
+      "symbol": "xaut",
+      "name": "Tether Gold",
+      "platforms": { "ethereum": "0x68749665ff8d2d112fa859aa293f07a622782f38" },
+      "issuer_details": { "id": "tether-ecosystem", "name": "Tether" }
+    },
+    {
+      "id": "pax-gold",
+      "symbol": "paxg",
+      "name": "PAX Gold",
+      "platforms": { "solana": "5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW" },
+      "issuer_details": { "id": "paxos-ecosystem", "name": "Paxos Global" }
+    }
+  ]
+}
