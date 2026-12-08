@@ -157,7 +157,7 @@ export function ScanUiSheet({
   const ranked = report.data?.ranked ?? []
   const own = report.data && best.solanaMint ? verdict(report.data, best.solanaMint) : undefined
   const lookalikes = Math.max(0, (candidates?.length ?? 1) - 1)
-  const riskyChecked = ranked.filter((t) => t.risky && t !== report.data?.original).length
+  const riskyChecked = ranked.filter((t) => t.risky && t.address !== report.data?.original?.address).length
 
   return (
     <Modal animationType="slide" onRequestClose={onClose} transparent visible>
@@ -230,7 +230,7 @@ export function ScanUiSheet({
                   </Text>
                   {ranked.slice(0, CHECKED).map((token) => (
                     <TokenRow
-                      isOriginal={token === report.data?.original}
+                      isOriginal={token.address === report.data?.original?.address}
                       key={token.address}
                       name={names.get(token.address) ?? token.address}
                       token={token}

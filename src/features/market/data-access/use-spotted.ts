@@ -10,6 +10,8 @@ export interface Scan extends ScanRow {
 }
 
 const FEED = ['spotted']
+const REPEAT_MS = 60_000
+const recentScans = new Map<string, number>()
 
 export function useSpotted() {
   return useQuery({
@@ -23,12 +25,18 @@ export function useSpotted() {
 export function useRecordScan() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (scan: { best: Candidate; query: Query; wallet: string | undefined }) =>
-      rest<void>('scans', {
+    mutationFn: async (scan: { best: Candidate; query: Query; wallet: string | undefined }) => {
+      // Reopening the same thing (or a dev reload) within a minute is not a new sighting.
+      const key = `${scan.wallet}|${scan.query.kind}|${scan.query.query}`
+      const now = Date.now()
+      if (now - (recentScans.get(key) ?? 0) < REPEAT_MS) return
+      recentScans.set(key, now)
+      await rest<void>('scans', {
         body: JSON.stringify(scanRow(scan)),
         headers: { prefer: 'return=minimal' },
         method: 'POST',
-      }),
+      })
+    },
     onError: (error) => console.warn('Could not record scan', error),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: FEED }),
   })

@@ -1,6 +1,7 @@
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useState } from 'react'
 import { FlatList, Image, Pressable, RefreshControl, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { type Scan, toSelection, useSpotted } from '@/features/market/data-access/use-spotted'
 import { timeAgo } from '@/features/market/portfolio'
@@ -49,12 +50,21 @@ export function SpottedFeatureFeed() {
   const { account } = useMobileWallet()
   const feed = useSpotted()
   const [selection, setSelection] = useState<Selection>()
+  const { top } = useSafeAreaInsets()
 
   return (
-    <View className="flex-1 bg-white dark:bg-black">
+    <View className="flex-1 bg-white dark:bg-black" style={{ paddingTop: top }}>
       <FlatList
         data={feed.data ?? []}
         keyExtractor={(scan) => String(scan.id)}
+        ListHeaderComponent={
+          <View className="gap-1 px-4 pb-2 pt-4">
+            <Text className="font-bold text-neutral-900 dark:text-white" style={{ fontSize: 28, lineHeight: 34 }}>
+              Spotted
+            </Text>
+            <Text className="text-base text-neutral-500">What people are scanning right now.</Text>
+          </View>
+        }
         ListEmptyComponent={
           <Text className="p-6 text-center text-base text-neutral-500">
             {feed.isPending
