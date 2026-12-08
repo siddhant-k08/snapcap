@@ -1,20 +1,18 @@
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { WalletFeatureConnected } from '@/features/wallet/wallet-feature-connected'
-import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
+import { WalletFeatureOnboarding } from '@/features/wallet/wallet-feature-onboarding'
 
 export function WalletFeatureEntry() {
   const wallet = useMobileWallet()
-  const { account, connect } = wallet
+  const { account } = wallet
 
   return (
-    <ShellUiPage>
+    <ShellUiPage contentClassName="flex-1">
       {account ? (
         <WalletFeatureConnected account={account} wallet={wallet} />
       ) : (
-        <WalletUiConnectButton connect={connect} size="lg">
-          Connect Wallet
-        </WalletUiConnectButton>
+        <WalletFeatureOnboarding wallet={wallet} />
       )}
     </ShellUiPage>
   )
