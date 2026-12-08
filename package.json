@@ -13,6 +13,8 @@
     "lint": "expo lint --fix",
     "lint:check": "expo lint",
     "start": "expo start",
+    "test": "node --test \"supabase/functions/**/*.test.ts\"",
+    "typecheck:functions": "tsc -p supabase/functions",
     "web": "expo start --web"
   },
   "displayName": "Snapcap example",
