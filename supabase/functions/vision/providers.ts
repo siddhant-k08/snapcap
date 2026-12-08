@@ -4,6 +4,8 @@ const PROMPT = `Identify what in this photo has a financial market. Reply with J
 {"type":"brand"|"meme"|"commodity"|"other","brand":string|null,"meme":string|null,"candidate_tickers":string[]}
 - brand: a company's product, logo or storefront. "brand" is the company name; tickers are its stock symbol.
 - meme: an internet meme, mascot or meme coin. "meme" is its common name; tickers are likely crypto token symbols.
+  Name the most specific variant: accessories and details matter. A plain Shiba Inu is Doge (DOGE), but one wearing a knitted hat is dogwifhat (WIF).
+  List up to 3 tickers, most specific first.
 - commodity: physical gold or silver. "brand" is "gold" or "silver".
 - other: nothing above is clearly visible. Do not guess.`
 
