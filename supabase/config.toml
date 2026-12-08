@@ -11,3 +11,7 @@ verify_jwt = false
 [functions.vision]
 # Public: input is size limited and results are cached by image hash.
 verify_jwt = false
+
+[functions.buy]
+# Public: only builds a transaction the buyer must still sign; amounts are capped.
+verify_jwt = false
