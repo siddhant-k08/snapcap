@@ -46,3 +46,6 @@ app-example
 supabase/.temp/
 supabase/.branches/
 !.env.example
+
+# built by npm run build:faucet
+*.bundle.js

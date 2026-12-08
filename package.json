@@ -15,7 +15,9 @@
     "start": "expo start",
     "test": "node --test \"supabase/functions/**/*.test.ts\"",
     "typecheck:functions": "tsc -p supabase/functions",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "build:faucet": "esbuild supabase/functions/faucet/send.ts --bundle --minify --format=esm --platform=node --alias:events=node:events --inject:supabase/functions/faucet/buffer-shim.js --external:node:* --outfile=supabase/functions/faucet/send.bundle.js",
+    "deploy:faucet": "npm run build:faucet && supabase functions deploy faucet --use-api"
   },
   "displayName": "Snapcap example",
   "description": "A Solana mobile app template with Expo, React Native, Solana Kit, Mobile Wallet Adapter actions, and Uniwind.",
@@ -75,6 +77,7 @@
   "devDependencies": {
     "@solana-program/system": "^0.16.0",
     "@types/react": "~19.3.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~58.0.4",
     "prettier": "^3.9.6",

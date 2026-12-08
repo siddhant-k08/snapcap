@@ -1,5 +1,5 @@
 import { type Deps, handle } from './handler.ts'
-import { sendDevnetSol } from './send.ts'
+import { sendDevnetSol } from './send.bundle.js'
 
 declare const Deno: {
   env: { get: (name: string) => string | undefined }
