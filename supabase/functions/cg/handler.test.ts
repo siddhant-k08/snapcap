@@ -85,3 +85,9 @@ test('still answers when the cache is unavailable', async () => {
   })
   assert.equal(res.status, 200)
 })
+
+test('forwards the tokens parameter for tokenized assets', async () => {
+  const { calls, get } = setup()
+  await get('/rwas/gold?tokens=true')
+  assert.ok(calls[0].url.endsWith('/rwas/gold?tokens=true'))
+})

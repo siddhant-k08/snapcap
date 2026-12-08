@@ -47,6 +47,7 @@ const PARAMS = new Set([
   'network',
   'page',
   'query',
+  'tokens',
   'vs_currencies',
 ])
 
