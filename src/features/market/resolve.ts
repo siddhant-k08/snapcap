@@ -72,23 +72,41 @@ async function fromSearch(coins: SearchCoin[], get: Get) {
   return results
 }
 
+const POOL_PAGES = [1, 2, 3]
+
+// Ignores case, spacing and punctuation, which copies often vary.
+const plain = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+// A missing page only means fewer copies, so failures are ignored.
+async function searchPoolTokens(query: string, get: Get) {
+  const base = `/onchain/search/pools?query=${encodeURIComponent(query)}&network=solana&include=base_token`
+  const pages = await Promise.all(
+    POOL_PAGES.map(
+      (page) =>
+        get(page === 1 ? base : `${base}&page=${page}`).catch(() => ({})) as Promise<{
+          included?: { attributes: OnchainToken }[]
+        }>,
+    ),
+  )
+  return pages.flatMap((page) => page.included ?? []).map(({ attributes }) => fromOnchain(attributes))
+}
+
 async function resolveTicker(query: string, get: Get) {
   const symbol = normalize(query)
-  const [coins, pools] = await Promise.all([
-    searchCoins(symbol, get),
-    get(`/onchain/search/pools?query=${encodeURIComponent(symbol)}&network=solana&include=base_token`) as Promise<{
-      included?: { attributes: OnchainToken }[]
-    }>,
-  ])
+  const [coins, bySymbol] = await Promise.all([searchCoins(symbol, get), searchPoolTokens(symbol, get)])
   const results = await fromSearch(
     coins.filter((coin) => normalize(coin.symbol) === symbol),
     get,
   )
 
-  for (const { attributes } of pools.included ?? []) {
-    const token = fromOnchain(attributes)
+  // Copies reuse either the ticker or the name of the best known token.
+  const name = results[0] && plain(results[0].name)
+  const byName = results[0] ? await searchPoolTokens(results[0].name, get) : []
+
+  for (const token of [...bySymbol, ...byName]) {
+    const isCopy = plain(token.symbol) === plain(symbol) || plain(token.name) === name
     const known = results.some((c) => c.solanaMint === token.solanaMint || (token.coinId && c.coinId === token.coinId))
-    if (token.symbol === symbol && !known) results.push(token)
+    if (isCopy && !known) results.push(token)
   }
   return results
 }

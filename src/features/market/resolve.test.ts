@@ -21,6 +21,7 @@ const RESPONSES: Record<string, unknown> = {
 }
 
 async function get(path: string) {
+  if (path.startsWith('/onchain/search/pools') && !(path in RESPONSES)) return { included: [] }
   if (!(path in RESPONSES)) throw new Error(`unexpected request ${path}`)
   return RESPONSES[path]
 }
@@ -34,7 +35,7 @@ test('ticker WIF resolves to dogwifhat on its Solana mint first', async () => {
 
 test('ticker results list each token once and only with that symbol', async () => {
   const results = await resolve({ kind: 'ticker', query: 'WIF' }, get)
-  assert.ok(results.every((c) => c.symbol === 'WIF'))
+  assert.ok(results.every((c) => c.symbol === 'WIF' || c.name.toLowerCase() === 'dogwifhat'))
   assert.equal(results.filter((c) => c.coinId === 'dogwifcoin' || c.solanaMint === MINT).length, 1)
 })
 
@@ -65,4 +66,23 @@ test('gold resolves to PAXG and XAUT', async () => {
 
 test('unknown assets resolve to nothing', async () => {
   assert.deepEqual(await resolve({ kind: 'asset', query: 'Acme Widgets' }, get), [])
+})
+
+test('finds copies by ticker or name across result pages', async () => {
+  const pool = (address: string, name: string, symbol: string) => ({ attributes: { address, name, symbol } })
+  const extra: Record<string, unknown> = {
+    '/onchain/search/pools?query=WIF&network=solana&include=base_token&page=2': {
+      included: [pool('page2', 'Fake', 'wif'), pool('other', 'cat wif sword', 'SWORD')],
+    },
+    '/onchain/search/pools?query=dogwifhat&network=solana&include=base_token': {
+      included: [pool('namecopy', 'Dog Wif Hat', 'DWH'), pool('page2', 'Fake', 'wif')],
+    },
+  }
+  const results = await resolve({ kind: 'ticker', query: 'WIF' }, async (path) => extra[path] ?? get(path))
+  const mints = results.map((c) => c.solanaMint)
+
+  assert.ok(mints.includes('page2'))
+  assert.ok(mints.includes('namecopy'))
+  assert.ok(!mints.includes('other'), 'a different name and ticker is not a copy')
+  assert.equal(new Set(mints.filter(Boolean)).size, mints.filter(Boolean).length)
 })
