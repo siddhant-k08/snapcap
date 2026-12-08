@@ -73,6 +73,7 @@
     "uniwind": "^1.7.0"
   },
   "devDependencies": {
+    "@solana-program/system": "^0.16.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~58.0.4",

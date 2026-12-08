@@ -1,0 +1,45 @@
+import { type Deps, handle } from './handler.ts'
+import { sendDevnetSol } from './send.ts'
+
+declare const Deno: {
+  env: { get: (name: string) => string | undefined }
+  serve: (handler: (request: Request) => Promise<Response>) => void
+}
+
+function env(name: string) {
+  const value = Deno.env.get(name)
+  if (!value) throw new Error(`Missing environment variable ${name}`)
+  return value
+}
+
+const table = `${env('SUPABASE_URL')}/rest/v1/faucet_claims`
+const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')
+const dbHeaders = { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' }
+const secretKey = new Uint8Array(JSON.parse(env('FAUCET_SECRET_KEY')))
+
+async function db(query: string, init: RequestInit) {
+  const res = await fetch(`${table}${query}`, { ...init, headers: { ...dbHeaders, ...init.headers } })
+  if (!res.ok && res.status !== 409) throw new Error(`faucet_claims ${init.method} failed: ${res.status}`)
+  return res
+}
+
+const deps: Deps = {
+  async claim(address) {
+    const res = await db('', { body: JSON.stringify({ address }), method: 'POST' })
+    return res.status !== 409
+  },
+  async claimedToday() {
+    const since = new Date(Date.now() - 86_400_000).toISOString()
+    const res = await db(`?select=address&created_at=gte.${since}`, {
+      headers: { prefer: 'count=exact' },
+      method: 'HEAD',
+    })
+    return Number(res.headers.get('content-range')?.split('/')[1] ?? 0)
+  },
+  async release(address) {
+    await db(`?address=eq.${address}`, { method: 'DELETE' })
+  },
+  send: (address) => sendDevnetSol(secretKey, address),
+}
+
+Deno.serve((request) => handle(request, deps))

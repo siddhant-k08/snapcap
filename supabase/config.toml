@@ -3,3 +3,7 @@ project_id = "snapcap"
 [functions.cg]
 # Public read-only proxy. Abuse is limited by the path allowlist and the cache.
 verify_jwt = false
+
+[functions.faucet]
+# Public devnet faucet: one payout per wallet, with a daily cap.
+verify_jwt = false

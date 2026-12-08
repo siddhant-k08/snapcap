@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@solana-program/system": "npm:@solana-program/system@0.16.0",
+    "@solana/kit": "npm:@solana/kit@8.6.0"
+  }
+}
