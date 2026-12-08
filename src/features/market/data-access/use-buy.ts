@@ -1,0 +1,74 @@
+import {
+  assertIsSignature,
+  getBase58Decoder,
+  getBase64Encoder,
+  getTransactionDecoder,
+  type GetBlockHeightApi,
+  type GetSignatureStatusesApi,
+  type Rpc,
+} from '@solana/kit'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+
+import { FUNCTIONS_URL } from '@/features/market/data-access/cg-get'
+import type { Candidate } from '@/features/market/resolve'
+
+export const BUY_LAMPORTS = 10_000_000n
+
+export interface Bought {
+  amount: number
+  signature: string
+}
+
+async function confirmSignature(
+  rpc: Rpc<GetBlockHeightApi & GetSignatureStatusesApi>,
+  signature: string,
+  lastValidBlockHeight: bigint,
+) {
+  assertIsSignature(signature)
+  let expired = false
+  for (;;) {
+    const {
+      value: [status],
+    } = await rpc.getSignatureStatuses([signature]).send()
+    // A transaction that landed and failed still has a confirmation status, so check the error first.
+    if (status?.err) throw new Error('The purchase failed on chain.')
+    if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') return
+    if (expired) throw new Error('The purchase expired before it was confirmed. Try again.')
+    expired = (await rpc.getBlockHeight({ commitment: 'confirmed' }).send()) > lastValidBlockHeight
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
+}
+
+/** Buys a devnet mirror of the asset at its live price: the backend signs as mint authority, the wallet pays. */
+export function useBuy(asset: Candidate) {
+  const { account, client, signAndSendTransaction } = useMobileWallet()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (): Promise<Bought> => {
+      if (!account) throw new Error('Sign in on the Wallet tab to buy.')
+
+      const response = await fetch(`${FUNCTIONS_URL}/buy`, {
+        body: JSON.stringify({
+          asset: { coinId: asset.coinId, name: asset.name, solanaMint: asset.solanaMint, symbol: asset.symbol },
+          buyer: account.address,
+          lamports: String(BUY_LAMPORTS),
+        }),
+        headers: { 'content-type': 'application/json' },
+        method: 'POST',
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(body.error ?? 'Could not prepare the purchase.')
+
+      const transaction = getTransactionDecoder().decode(getBase64Encoder().encode(body.transaction))
+      const slot = await client.rpc.getSlot({ commitment: 'confirmed' }).send()
+      const sent = await signAndSendTransaction(transaction as Parameters<typeof signAndSendTransaction>[0], slot)
+      const signature = getBase58Decoder().decode(Array.isArray(sent) ? sent[0] : sent)
+
+      await confirmSignature(client.rpc, signature, BigInt(body.lastValidBlockHeight))
+      return { amount: Number(body.amount) / 10 ** body.decimals, signature }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['get-balance'] }),
+  })
+}

@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg'
 
 import { formatAge, formatCompactUsd, sparklinePath, verdict, type Verdict } from '@/features/market/asset'
 import { CHECKED, useAssetDetails } from '@/features/market/data-access/use-asset-details'
+import { BUY_LAMPORTS, useBuy } from '@/features/market/data-access/use-buy'
 import { useMarket } from '@/features/market/data-access/use-market'
 import type { Ranked } from '@/features/market/rank'
 import type { Candidate } from '@/features/market/resolve'
@@ -69,6 +70,44 @@ function TokenRow({ isOriginal, name, token }: { isOriginal: boolean; name: stri
         </Text>
       </View>
       <Text className="text-sm text-neutral-500">{formatCompactUsd(token.liquidityUsd)}</Text>
+    </View>
+  )
+}
+
+function BuyPanel({ asset }: { asset: Candidate }) {
+  const buy = useBuy(asset)
+  const sol = Number(BUY_LAMPORTS) / 1e9
+
+  return (
+    <View className="gap-2 rounded-2xl p-4" style={{ backgroundColor: 'rgba(22,163,74,0.08)' }}>
+      <Pressable
+        accessibilityRole="button"
+        className="items-center rounded-full py-3 active:opacity-70"
+        disabled={buy.isPending}
+        onPress={() => buy.mutate()}
+        style={{ backgroundColor: buy.isPending ? GREY : GREEN }}
+      >
+        <Text className="text-base font-bold text-white">
+          {buy.isPending ? 'Buying…' : `Buy ${asset.symbol} with ${sol} SOL`}
+        </Text>
+      </Pressable>
+      {buy.data ? (
+        <Text className="text-sm text-neutral-700 dark:text-neutral-300">
+          {`Bought ${buy.data.amount.toPrecision(4)} ${asset.symbol}. `}
+          <Text
+            accessibilityRole="link"
+            className="underline"
+            onPress={() => void Linking.openURL(`https://explorer.solana.com/tx/${buy.data.signature}?cluster=devnet`)}
+          >
+            View on Solana Explorer
+          </Text>
+        </Text>
+      ) : buy.error ? (
+        <Text className="text-sm" style={{ color: RED }}>
+          {/cancel/i.test(buy.error.message) ? 'Purchase cancelled.' : buy.error.message}
+        </Text>
+      ) : null}
+      <Text className="text-xs text-neutral-500">Devnet mirror market: real prices, test settlement.</Text>
     </View>
   )
 }
@@ -138,6 +177,7 @@ export function ScanUiSheet({ onClose, selection }: { onClose: () => void; selec
               <Text className="text-xs text-neutral-500">7 days</Text>
             </View>
           ) : null}
+          {price?.usd ? <BuyPanel asset={best} /> : null}
 
           {query.kind === 'asset' ? (
             <>
