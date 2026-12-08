@@ -7,3 +7,7 @@ verify_jwt = false
 [functions.faucet]
 # Public devnet faucet: one payout per wallet, with a daily cap.
 verify_jwt = false
+
+[functions.vision]
+# Public: input is size limited and results are cached by image hash.
+verify_jwt = false
