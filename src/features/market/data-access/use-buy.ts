@@ -27,18 +27,29 @@ async function confirmSignature(
 ) {
   assertIsSignature(signature)
   let expired = false
+  let networkErrors = 0
   for (;;) {
-    const {
-      value: [status],
-    } = await rpc.getSignatureStatuses([signature]).send()
-    // A transaction that landed and failed still has a confirmation status, so check the error first.
-    if (status?.err) throw new Error('The purchase failed on chain.')
-    if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') return
-    if (expired) throw new Error('The purchase expired before it was confirmed. Try again.')
-    expired = (await rpc.getBlockHeight({ commitment: 'confirmed' }).send()) > lastValidBlockHeight
+    try {
+      const {
+        value: [status],
+      } = await rpc.getSignatureStatuses([signature]).send()
+      // A transaction that landed and failed still has a confirmation status, so check the error first.
+      if (status?.err) throw new ChainError('The purchase failed on chain.')
+      if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') return
+      if (expired) throw new ChainError('The purchase expired before it was confirmed. Try again.')
+      expired = (await rpc.getBlockHeight({ commitment: 'confirmed' }).send()) > lastValidBlockHeight
+    } catch (error) {
+      // Network calls can fail for a moment as the app returns from the wallet; keep polling through that.
+      if (error instanceof ChainError || ++networkErrors > 10) throw error
+    }
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }
 }
+
+class ChainError extends Error {}
+
+// Covers the SOL sent plus a new token account's rent and fees.
+const BUY_OVERHEAD_LAMPORTS = 3_000_000n
 
 /** Buys a devnet mirror of the asset at its live price: the backend signs as mint authority, the wallet pays. */
 export function useBuy(asset: Candidate) {
@@ -48,6 +59,14 @@ export function useBuy(asset: Candidate) {
   return useMutation({
     mutationFn: async (): Promise<Bought> => {
       if (!account) throw new Error('Sign in on the Wallet tab to buy.')
+
+      // The wallet reports a short balance only as an invalid payload, so check first.
+      const { value: balance } = await client.rpc.getBalance(account.address, { commitment: 'confirmed' }).send()
+      if (balance < BUY_LAMPORTS + BUY_OVERHEAD_LAMPORTS) {
+        throw new Error(
+          `Not enough devnet SOL. You need about ${Number(BUY_LAMPORTS + BUY_OVERHEAD_LAMPORTS) / 1e9} SOL.`,
+        )
+      }
 
       const response = await fetch(`${FUNCTIONS_URL}/buy`, {
         body: JSON.stringify({
