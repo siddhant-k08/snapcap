@@ -49,8 +49,19 @@ function AppTabs() {
         }}
       />
       <Tabs.Screen
+        name="spotted"
+        options={{
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons color={color as string} name={focused ? 'eye' : 'eye-outline'} size={size} />
+          ),
+          title: 'Spotted',
+        }}
+      />
+      <Tabs.Screen
         name="tools"
         options={{
+          // Template developer tools, kept as a route but out of the tab bar.
+          href: null,
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons color={color as string} name={focused ? 'construct' : 'construct-outline'} size={size} />
           ),

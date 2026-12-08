@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { useEffect, useState } from 'react'
 import { Image, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
@@ -7,6 +8,7 @@ import { formatAge, formatCompactUsd, sparklinePath, verdict, type Verdict } fro
 import { CHECKED, useAssetDetails } from '@/features/market/data-access/use-asset-details'
 import { BUY_LAMPORTS, useBuy } from '@/features/market/data-access/use-buy'
 import { useMarket } from '@/features/market/data-access/use-market'
+import { useRecordScan } from '@/features/market/data-access/use-spotted'
 import type { Ranked } from '@/features/market/rank'
 import type { Candidate } from '@/features/market/resolve'
 import { formatChange, formatUsd } from '@/features/scan/ui/format'
@@ -128,8 +130,24 @@ function Link({ label, url }: { label: string; url: string }) {
   )
 }
 
-export function ScanUiSheet({ onClose, selection }: { onClose: () => void; selection: Selection }) {
+export function ScanUiSheet({
+  onClose,
+  record = true,
+  selection,
+}: {
+  onClose: () => void
+  /** False when reopening a scan from the feed, so it is not added twice. */
+  record?: boolean
+  selection: Selection
+}) {
   const { best, query } = selection
+  const { account } = useMobileWallet()
+  const { mutate: recordScan } = useRecordScan()
+  // Recorded once per opening; the selection does not change while the sheet is open.
+  useEffect(() => {
+    if (record) recordScan({ best, query, wallet: account?.address })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const { candidates, price } = useMarket(query)
   const { chart, report } = useAssetDetails(query, candidates, best)
   const { bottom } = useSafeAreaInsets()

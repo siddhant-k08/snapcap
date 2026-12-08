@@ -88,6 +88,10 @@ export function useBuy(asset: Candidate) {
       await confirmSignature(client.rpc, signature, BigInt(body.lastValidBlockHeight))
       return { amount: Number(body.amount) / 10 ** body.decimals, signature }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['get-balance'] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['get-balance'] }),
+        queryClient.invalidateQueries({ queryKey: ['holdings'] }),
+      ]),
   })
 }

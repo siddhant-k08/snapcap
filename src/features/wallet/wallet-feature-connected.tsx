@@ -8,6 +8,7 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { WalletFeatureAccount } from '@/features/wallet/wallet-feature-account'
 import { WalletFeatureBalance } from '@/features/wallet/wallet-feature-balance'
 import { WalletFeatureFaucet } from '@/features/wallet/wallet-feature-faucet'
+import { WalletFeatureHoldings } from '@/features/wallet/wallet-feature-holdings'
 
 export function WalletFeatureConnected({
   account,
@@ -23,6 +24,7 @@ export function WalletFeatureConnected({
       <WalletFeatureAccount account={account} disconnect={wallet.disconnect} />
       <WalletFeatureBalance account={account} />
       <WalletFeatureFaucet account={account} />
+      <WalletFeatureHoldings />
       <Link asChild href="./activity">
         <Button variant="outline">
           <View className="flex-row items-center justify-center gap-2">
