@@ -39,6 +39,7 @@ export function useMarket({ kind, query }: Query) {
 
   return {
     best,
+    candidates: candidates.data,
     isError: candidates.isError,
     isPending: candidates.isPending,
     lookalikes: kind === 'ticker' && candidates.data ? Math.max(0, candidates.data.length - 1) : 0,
