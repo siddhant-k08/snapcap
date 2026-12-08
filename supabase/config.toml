@@ -1,0 +1,5 @@
+project_id = "snapcap"
+
+[functions.cg]
+# Public read-only proxy. Abuse is limited by the path allowlist and the cache.
+verify_jwt = false
