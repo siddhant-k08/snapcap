@@ -13,8 +13,6 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { FUNCTIONS_URL } from '@/features/market/data-access/cg-get'
 import type { Candidate } from '@/features/market/resolve'
 
-export const BUY_LAMPORTS = 10_000_000n
-
 export interface Bought {
   amount: number
   signature: string
@@ -57,22 +55,20 @@ export function useBuy(asset: Candidate) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (): Promise<Bought> => {
+    mutationFn: async (lamports: bigint): Promise<Bought> => {
       if (!account) throw new Error('Sign in on the Wallet tab to buy.')
 
       // The wallet reports a short balance only as an invalid payload, so check first.
       const { value: balance } = await client.rpc.getBalance(account.address, { commitment: 'confirmed' }).send()
-      if (balance < BUY_LAMPORTS + BUY_OVERHEAD_LAMPORTS) {
-        throw new Error(
-          `Not enough devnet SOL. You need about ${Number(BUY_LAMPORTS + BUY_OVERHEAD_LAMPORTS) / 1e9} SOL.`,
-        )
+      if (balance < lamports + BUY_OVERHEAD_LAMPORTS) {
+        throw new Error(`Not enough devnet SOL. You need about ${Number(lamports + BUY_OVERHEAD_LAMPORTS) / 1e9} SOL.`)
       }
 
       const response = await fetch(`${FUNCTIONS_URL}/buy`, {
         body: JSON.stringify({
           asset: { coinId: asset.coinId, name: asset.name, solanaMint: asset.solanaMint, symbol: asset.symbol },
           buyer: account.address,
-          lamports: String(BUY_LAMPORTS),
+          lamports: String(lamports),
         }),
         headers: { 'content-type': 'application/json' },
         method: 'POST',
