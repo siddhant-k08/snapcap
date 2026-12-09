@@ -47,7 +47,8 @@
         "expo-build-properties",
         {
           "android": {
-            "minSdkVersion": 26
+            "minSdkVersion": 26,
+            "extraProguardRules": "# ML Kit text recognition loads its internals reflectively; R8 breaks it in release builds.\n-keep class com.google.mlkit.** { *; }\n-keep class com.google.android.gms.internal.mlkit_vision_text_common.** { *; }\n-keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }\n-keep class com.google.android.gms.internal.mlkit_common.** { *; }\n# Nitro modules and other native libraries resolved by name from C++ or JNI.\n-keep class com.margelo.nitro.** { *; }\n-keep class com.mrousavy.** { *; }\n-keep class com.solana.mobilewalletadapter.** { *; }\n-keep class expo.modules.shareintent.** { *; }"
           }
         }
       ],
