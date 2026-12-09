@@ -1,78 +1,68 @@
-import { Button, type ButtonRootProps } from 'heroui-native/button'
-import { useToast } from 'heroui-native/toast'
 import type { PropsWithChildren } from 'react'
+import { useState } from 'react'
+import { View } from 'react-native'
 
+import { Button } from '@/features/ui/button'
+import { Txt } from '@/features/ui/text'
 import { formatError } from '@/features/wallet/util/format-error'
 
-const WALLET_CONNECT_TOAST_ID = 'wallet-connect-error'
-
-function getErrorCode(error: unknown) {
-  if (error !== null && typeof error === 'object' && 'code' in error) {
-    return String(error.code)
-  }
-
-  return ''
-}
-
-function getErrorMessage(error: unknown) {
-  if (error instanceof Error) {
-    return error.message
-  }
-
-  if (error !== null && typeof error === 'object' && 'message' in error) {
-    return String(error.message)
-  }
-
-  return typeof error === 'string' ? error : ''
-}
-
 function isWalletConnectionCanceled(error: unknown) {
-  const code = getErrorCode(error)
-  const message = getErrorMessage(error)
+  const code = error !== null && typeof error === 'object' && 'code' in error ? String(error.code) : ''
+  const message = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
 
   return (
     code === 'ERROR_ASSOCIATION_CANCELLED' ||
     code === 'Session not established: Local association cancelled by user' ||
     message.includes('CancellationException') ||
-    message.includes('Local association cancelled by user')
+    message.includes('Local association cancelled by user') ||
+    // Declining in the wallet comes back as a failed authorization (MWA error -1), not a cancel.
+    code === 'ERROR_AUTHORIZATION_FAILED' ||
+    /authorization request failed|declined/i.test(message)
   )
 }
 
+/** Connects a wallet and keeps the whole story on the button: waiting, cancelled and failed all read in place. */
 export function WalletUiConnectButton({
-  children = 'Connect Wallet',
+  children = 'Connect wallet',
   connect,
-  size,
-}: PropsWithChildren<{ connect: () => Promise<unknown>; size?: ButtonRootProps['size'] }>) {
-  const { toast } = useToast()
+  size = 'lg',
+}: PropsWithChildren<{ connect: () => Promise<unknown>; size?: 'lg' | 'md' }>) {
+  const [state, setState] = useState<{ kind: 'cancelled' | 'failed' | 'idle' | 'waiting'; message?: string }>({
+    kind: 'idle',
+  })
 
   async function handleConnect() {
+    setState({ kind: 'waiting' })
     try {
-      toast.hide(WALLET_CONNECT_TOAST_ID)
       await connect()
+      setState({ kind: 'idle' })
     } catch (error) {
-      const isCanceled = isWalletConnectionCanceled(error)
-
-      toast.show({
-        actionLabel: 'Try again',
-        description: isCanceled
-          ? 'The wallet connection request was dismissed before authorization completed.'
-          : formatError(error),
-        duration: 'persistent',
-        id: WALLET_CONNECT_TOAST_ID,
-        label: isCanceled ? 'Wallet connection canceled' : 'Could not connect wallet',
-        onActionPress: ({ hide }) => {
-          hide(WALLET_CONNECT_TOAST_ID)
-          void handleConnect()
-        },
-        placement: 'bottom',
-        variant: isCanceled ? 'warning' : 'danger',
-      })
+      setState(
+        isWalletConnectionCanceled(error) ? { kind: 'cancelled' } : { kind: 'failed', message: formatError(error) },
+      )
     }
   }
 
+  const retry = state.kind === 'cancelled' || state.kind === 'failed'
+
   return (
-    <Button size={size} onPress={() => void handleConnect()}>
-      {children}
-    </Button>
+    <View style={{ gap: 12 }}>
+      <Button
+        busy={state.kind === 'waiting'}
+        label={state.kind === 'waiting' ? 'Approve in your wallet…' : retry ? 'Try again' : String(children)}
+        onPress={() => void handleConnect()}
+        size={size}
+      />
+      {state.kind === 'cancelled' ? (
+        <Txt style={{ textAlign: 'center' }} tone="muted" variant="small">
+          Not approved in your wallet, so nothing was connected.
+        </Txt>
+      ) : null}
+      {state.kind === 'failed' ? (
+        <Txt style={{ textAlign: 'center' }} tone="loss" variant="small">
+          {`Could not connect your wallet. ${state.message || 'Check that a Solana wallet is installed.'}`}
+        </Txt>
+      ) : null}
+    </View>
   )
 }
