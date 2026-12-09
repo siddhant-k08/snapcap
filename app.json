@@ -50,6 +50,13 @@
             "minSdkVersion": 26
           }
         }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "androidIntentFilters": ["image/*"],
+          "disableIOS": true
+        }
       ]
     ],
     "scheme": "snapcap",
