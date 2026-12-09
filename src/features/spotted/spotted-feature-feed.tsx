@@ -7,6 +7,8 @@ import { type Scan, toSelection, useSpotted } from '@/features/market/data-acces
 import { timeAgo } from '@/features/market/portfolio'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
+import { useSeekerProfiles } from '@/features/seeker/use-seeker'
+import { type SeekerProfile, whoLabel } from '@/features/seeker/who'
 
 const HOW: Record<Scan['kind'], string> = {
   address: 'from an address',
@@ -15,8 +17,18 @@ const HOW: Record<Scan['kind'], string> = {
   ticker: 'by ticker',
 }
 
-function ScanRow({ isMine, onPress, scan }: { isMine: boolean; onPress: () => void; scan: Scan }) {
-  const who = isMine ? 'You' : scan.wallet ? `${scan.wallet.slice(0, 4)}…${scan.wallet.slice(-4)}` : 'Someone'
+function ScanRow({
+  isMine,
+  onPress,
+  profile,
+  scan,
+}: {
+  isMine: boolean
+  onPress: () => void
+  profile: SeekerProfile | undefined
+  scan: Scan
+}) {
+  const who = whoLabel({ isMine, profile, wallet: scan.wallet })
 
   return (
     <Pressable
@@ -42,6 +54,15 @@ function ScanRow({ isMine, onPress, scan }: { isMine: boolean; onPress: () => vo
           {`${who} spotted it ${HOW[scan.kind]} · ${timeAgo(scan.created_at)}`}
         </Text>
       </View>
+      {profile?.sgt ? (
+        <Text
+          accessibilityLabel="Seeker owner"
+          className="overflow-hidden rounded-full px-2 py-0.5 text-xs font-bold text-white"
+          style={{ backgroundColor: '#16a34a' }}
+        >
+          Seeker
+        </Text>
+      ) : null}
     </Pressable>
   )
 }
@@ -49,6 +70,7 @@ function ScanRow({ isMine, onPress, scan }: { isMine: boolean; onPress: () => vo
 export function SpottedFeatureFeed() {
   const { account } = useMobileWallet()
   const feed = useSpotted()
+  const profiles = useSeekerProfiles((feed.data ?? []).flatMap((scan) => (scan.wallet ? [scan.wallet] : [])))
   const [selection, setSelection] = useState<Selection>()
   const { top } = useSafeAreaInsets()
 
@@ -79,6 +101,7 @@ export function SpottedFeatureFeed() {
           <ScanRow
             isMine={!!account && item.wallet === account.address}
             onPress={() => setSelection(toSelection(item))}
+            profile={item.wallet ? profiles.data?.[item.wallet] : undefined}
             scan={item}
           />
         )}
