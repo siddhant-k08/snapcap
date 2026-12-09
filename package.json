@@ -19,7 +19,9 @@
     "build:faucet": "esbuild supabase/functions/faucet/send.ts --bundle --minify --format=esm --platform=node --alias:events=node:events --inject:supabase/functions/faucet/buffer-shim.js --external:node:* --outfile=supabase/functions/faucet/send.bundle.js",
     "deploy:faucet": "npm run build:faucet && supabase functions deploy faucet --use-api",
     "build:buy": "esbuild supabase/functions/buy/chain.ts --bundle --minify --format=esm --platform=node --alias:events=node:events --inject:supabase/functions/buy/buffer-shim.js --external:node:* --outfile=supabase/functions/buy/chain.bundle.js",
-    "deploy:buy": "npm run build:buy && supabase functions deploy buy --use-api"
+    "deploy:buy": "npm run build:buy && supabase functions deploy buy --use-api",
+    "build:seeker": "esbuild supabase/functions/seeker/chain.ts --bundle --minify --format=esm --platform=node --alias:events=node:events --inject:supabase/functions/seeker/buffer-shim.js --external:node:* --outfile=supabase/functions/seeker/chain.bundle.js",
+    "deploy:seeker": "npm run build:seeker && supabase functions deploy seeker --use-api"
   },
   "displayName": "Snapcap example",
   "description": "A Solana mobile app template with Expo, React Native, Solana Kit, Mobile Wallet Adapter actions, and Uniwind.",
@@ -40,8 +42,6 @@
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.2",
     "@nanostores/react": "^1.1.0",
-    "@solana-mobile/skr-domain": "^1.1.1",
-    "@solana-mobile/skr-genesis-token": "^1.0.1",
     "@solana-program/memo": "^0.15.0",
     "@solana/kit": "^8.5.0",
     "@solana/kit-plugin-rpc": "^0.19.0",
@@ -84,6 +84,8 @@
     "uniwind": "^1.7.0"
   },
   "devDependencies": {
+    "@solana-mobile/skr-domain": "^1.1.1",
+    "@solana-mobile/skr-genesis-token": "^1.0.1",
     "@solana-program/system": "^0.16.0",
     "@solana-program/token": "^0.18.0",
     "@types/react": "~19.3.0",

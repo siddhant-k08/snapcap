@@ -15,3 +15,7 @@ verify_jwt = false
 [functions.buy]
 # Public: only builds a transaction the buyer must still sign; amounts are capped.
 verify_jwt = false
+
+[functions.seeker]
+# Public: reads public mainnet data for display only; at most 50 wallets per call, results cached.
+verify_jwt = false

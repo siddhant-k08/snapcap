@@ -1,0 +1,59 @@
+export interface Profile {
+  /** Holds a Seeker Genesis Token on mainnet. */
+  sgt: boolean
+  /** Primary .skr name, if the wallet has chosen one. */
+  skr: string | null
+}
+
+export interface Deps {
+  cache: {
+    /** Fresh entries only. */
+    get: (wallets: string[]) => Promise<Map<string, Profile>>
+    set: (wallet: string, profile: Profile) => Promise<void>
+  }
+  lookup: (wallet: string) => Promise<Profile>
+}
+
+export const MAX_WALLETS = 50
+const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
+// Few at a time: the public mainnet RPC rate-limits bursts.
+const CONCURRENCY = 4
+
+function json(body: object, status = 200) {
+  return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' }, status })
+}
+
+/**
+ * Display data only (a badge and a name beside a scan). It proves nothing about the caller, so it never gates
+ * anything: any entitlement would need Sign-in-with-Solana and a server-side check instead.
+ */
+export async function handle(request: Request, deps: Deps): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405)
+
+  const body = await request.json().catch(() => null)
+  const input: unknown = body?.wallets
+  if (!Array.isArray(input) || input.length > MAX_WALLETS || !input.every((w) => typeof w === 'string' && WALLET.test(w))) {
+    return json({ error: 'invalid wallets' }, 400)
+  }
+
+  const wallets = [...new Set(input as string[])]
+  const profiles: Record<string, Profile> = Object.fromEntries(await deps.cache.get(wallets).catch(() => new Map()))
+  const missing = wallets.filter((w) => !(w in profiles))
+
+  for (let i = 0; i < missing.length; i += CONCURRENCY) {
+    await Promise.all(
+      missing.slice(i, i + CONCURRENCY).map(async (wallet) => {
+        try {
+          const profile = await deps.lookup(wallet)
+          profiles[wallet] = profile
+          await deps.cache.set(wallet, profile).catch((error) => console.error('seeker cache write failed', error))
+        } catch (error) {
+          // An outage must not read as "not a Seeker", so leave the wallet out and do not cache it.
+          console.error('seeker lookup failed', wallet, error)
+        }
+      }),
+    )
+  }
+
+  return json({ profiles })
+}
