@@ -63,6 +63,8 @@ function AppTabs() {
       {/* Template developer tools, kept as a route but out of the dock. */}
       <Tabs.Screen name="tools" options={{ href: null, title: 'Tools' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      {/* Landing for the verified App Link; redirects home. */}
+      <Tabs.Screen name="snapcap" options={{ href: null }} />
     </Tabs>
   )
 }

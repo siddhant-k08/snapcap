@@ -11,7 +11,21 @@
       "package": "app.snapcap.android",
       "predictiveBackGestureEnabled": false,
       "permissions": ["android.permission.CAMERA"],
-      "versionCode": 1
+      "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": ["BROWSABLE", "DEFAULT"],
+          "data": [
+            {
+              "host": "siddhant-k08.github.io",
+              "pathPrefix": "/snapcap",
+              "scheme": "https"
+            }
+          ]
+        }
+      ]
     },
     "experiments": {
       "reactCompiler": true,
