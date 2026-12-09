@@ -1,7 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useEffect, useState } from 'react'
-import { Linking, Modal, Pressable, ScrollView, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import {
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  TextInput,
+  View,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path } from 'react-native-svg'
 
@@ -9,7 +18,7 @@ import { formatAge, formatCompactUsd, sparklinePath, verdict, type Verdict } fro
 import { CHECKED, useAssetDetails } from '@/features/market/data-access/use-asset-details'
 import { useBuy } from '@/features/market/data-access/use-buy'
 import { useSolPrice } from '@/features/market/data-access/use-sol-price'
-import { BUY_OPTIONS, DEFAULT_BUY, estimate, formatTokenAmount } from '@/features/market/estimate'
+import { BUY_OPTIONS, DEFAULT_BUY, estimate, formatTokenAmount, parseSolAmount } from '@/features/market/estimate'
 import { useMarket } from '@/features/market/data-access/use-market'
 import { useRecordScan } from '@/features/market/data-access/use-spotted'
 import { type Ranked, trustFactors } from '@/features/market/rank'
@@ -18,7 +27,7 @@ import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { Avatar } from '@/features/ui/avatar'
 import { Button } from '@/features/ui/button'
-import { useColors } from '@/features/ui/colors'
+import { FONT, useColors } from '@/features/ui/colors'
 import { Pill } from '@/features/ui/pill'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
@@ -92,13 +101,36 @@ function TokenRow({ isOriginal, name, token }: { isOriginal: boolean; name: stri
   )
 }
 
-function BuyPanel({ asset, assetUsd }: { asset: Candidate; assetUsd: number }) {
+function BuyPanel({
+  asset,
+  assetUsd,
+  onFocusAmount,
+}: {
+  asset: Candidate
+  assetUsd: number
+  /** Lets the sheet scroll the panel above the keyboard. */
+  onFocusAmount: () => void
+}) {
   const colors = useColors()
   const buy = useBuy(asset)
   const { data: solUsd } = useSolPrice()
-  const [lamports, setLamports] = useState(DEFAULT_BUY)
-  const preview = estimate({ assetUsd, lamports, solUsd })
+  const [choice, setChoice] = useState<bigint | 'custom'>(DEFAULT_BUY)
+  const [customText, setCustomText] = useState('')
+  const custom = choice === 'custom' ? parseSolAmount(customText) : undefined
+  const lamports = choice === 'custom' ? (custom && 'lamports' in custom ? custom.lamports : undefined) : choice
+  const preview = lamports === undefined ? undefined : estimate({ assetUsd, lamports, solUsd })
   const sol = (value: bigint) => String(Number(value) / 1e9)
+
+  const chip = (selected: boolean) => ({
+    alignItems: 'center' as const,
+    backgroundColor: selected ? colors.lime : 'transparent',
+    borderColor: selected ? colors.lime : colors.line,
+    borderRadius: 999,
+    borderWidth: 1,
+    flex: 1,
+    height: 38,
+    justifyContent: 'center' as const,
+  })
 
   return (
     <View
@@ -111,9 +143,9 @@ function BuyPanel({ asset, assetUsd }: { asset: Candidate; assetUsd: number }) {
         padding: 16,
       }}
     >
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6 }}>
         {BUY_OPTIONS.map((option) => {
-          const selected = option === lamports
+          const selected = option === choice
           return (
             <Press
               accessibilityLabel={`${sol(option)} SOL`}
@@ -122,33 +154,78 @@ function BuyPanel({ asset, assetUsd }: { asset: Candidate; assetUsd: number }) {
               disabled={buy.isPending}
               key={String(option)}
               onPress={() => {
-                setLamports(option)
+                setChoice(option)
                 buy.reset()
               }}
-              style={{
-                alignItems: 'center',
-                backgroundColor: selected ? colors.lime : 'transparent',
-                borderColor: selected ? colors.lime : colors.line,
-                borderRadius: 999,
-                borderWidth: 1,
-                flex: 1,
-                height: 38,
-                justifyContent: 'center',
-              }}
+              style={chip(selected)}
             >
-              <Txt style={{ color: selected ? colors.onLime : colors.ink, fontSize: 13 }} variant="mono">
+              <Txt style={{ color: selected ? colors.onLime : colors.ink, fontSize: 12 }} variant="mono">
                 {sol(option)}
               </Txt>
             </Press>
           )
         })}
+        <Press
+          accessibilityLabel="Custom amount"
+          accessibilityRole="radio"
+          accessibilityState={{ selected: choice === 'custom' }}
+          disabled={buy.isPending}
+          onPress={() => {
+            setChoice('custom')
+            buy.reset()
+          }}
+          style={[chip(choice === 'custom'), { flex: 1.3 }]}
+        >
+          <Txt style={{ color: choice === 'custom' ? colors.onLime : colors.ink, fontSize: 13 }} variant="label">
+            Custom
+          </Txt>
+        </Press>
       </View>
+      {choice === 'custom' ? (
+        <View style={{ gap: 6 }}>
+          <View
+            style={{
+              alignItems: 'center',
+              backgroundColor: colors.surface,
+              borderColor: custom && 'error' in custom && customText ? colors.loss : colors.line,
+              borderRadius: 14,
+              borderWidth: 1,
+              flexDirection: 'row',
+              height: 48,
+              paddingHorizontal: 14,
+            }}
+          >
+            <TextInput
+              accessibilityLabel="Amount in SOL"
+              autoFocus
+              editable={!buy.isPending}
+              inputMode="decimal"
+              keyboardType="decimal-pad"
+              onFocus={onFocusAmount}
+              onChangeText={(text) => {
+                setCustomText(text)
+                buy.reset()
+              }}
+              placeholder="0.02"
+              placeholderTextColor={colors.faint}
+              style={{ color: colors.ink, flex: 1, fontFamily: FONT.mono, fontSize: 17, padding: 0 }}
+              value={customText}
+            />
+            <Txt tone="muted" variant="mono">
+              SOL
+            </Txt>
+          </View>
+          <Txt tone={custom && 'error' in custom && customText ? 'loss' : 'faint'} variant="caption">
+            {custom && 'error' in custom && customText ? custom.error : 'Any amount from 0.001 to 0.05 SOL.'}
+          </Txt>
+        </View>
+      ) : null}
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Txt tone="muted" variant="small">
             You pay
           </Txt>
-          <Txt variant="mono">{`${sol(lamports)} SOL`}</Txt>
+          <Txt variant="mono">{lamports === undefined ? '…' : `${sol(lamports)} SOL`}</Txt>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Txt tone="muted" variant="small">
@@ -169,14 +246,17 @@ function BuyPanel({ asset, assetUsd }: { asset: Candidate; assetUsd: number }) {
       </View>
       <Button
         busy={buy.isPending}
+        disabled={lamports === undefined}
         label={
           buy.isPending
             ? 'Waiting for your wallet…'
-            : preview
-              ? `Buy ${formatTokenAmount(preview.amount)} ${asset.symbol}`
-              : `Buy ${asset.symbol} for ${sol(lamports)} SOL`
+            : lamports === undefined
+              ? 'Enter an amount'
+              : preview
+                ? `Buy ${formatTokenAmount(preview.amount)} ${asset.symbol}`
+                : `Buy ${asset.symbol} for ${sol(lamports)} SOL`
         }
-        onPress={() => buy.mutate(lamports)}
+        onPress={() => lamports !== undefined && buy.mutate(lamports)}
         size="lg"
       />
       {buy.data ? (
@@ -302,157 +382,175 @@ export function ScanUiSheet({
   const riskyChecked = ranked.filter((t) => t.risky && t.address !== report.data?.original?.address).length
   const ownToken = ranked.find((t) => t.address === best.solanaMint)
   const [showLookalikes, setShowLookalikes] = useState(false)
+  const scroll = useRef<ScrollViewInstance>(null)
+  const buyY = useRef(0)
 
   return (
     <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent transparent visible>
-      <Pressable
-        accessibilityLabel="Close"
-        onPress={onClose}
-        style={{ backgroundColor: 'rgba(0,0,0,0.55)', flex: 1 }}
-      />
-      <View
-        style={{
-          backgroundColor: colors.surface,
-          borderColor: colors.line,
-          borderTopLeftRadius: 32,
-          borderTopRightRadius: 32,
-          borderWidth: 1,
-          maxHeight: '88%',
-        }}
-      >
-        <View style={{ alignItems: 'center', paddingTop: 10 }}>
-          <View style={{ backgroundColor: colors.faint, borderRadius: 2, height: 4, opacity: 0.6, width: 40 }} />
-        </View>
-        <ScrollView
-          contentContainerStyle={{ gap: 14, padding: 22, paddingBottom: bottom + 28 }}
-          showsVerticalScrollIndicator={false}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <Pressable
+          accessibilityLabel="Close"
+          onPress={onClose}
+          style={{ backgroundColor: 'rgba(0,0,0,0.55)', flex: 1 }}
+        />
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderColor: colors.line,
+            borderTopLeftRadius: 32,
+            borderTopRightRadius: 32,
+            borderWidth: 1,
+            maxHeight: '88%',
+          }}
         >
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 14 }}>
-            <Avatar image={best.image} size={52} symbol={best.symbol} />
-            <View style={{ flex: 1 }}>
-              <Txt numberOfLines={1} variant="title">
-                {best.name}
-              </Txt>
-              <Txt tone="muted">
-                {best.symbol}
-                {best.issuer ? ` by ${best.issuer}` : ''}
-              </Txt>
-            </View>
+          <View style={{ alignItems: 'center', paddingTop: 10 }}>
+            <View style={{ backgroundColor: colors.faint, borderRadius: 2, height: 4, opacity: 0.6, width: 40 }} />
           </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            ref={scroll}
+            contentContainerStyle={{ gap: 14, padding: 22, paddingBottom: bottom + 28 }}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={{ alignItems: 'center', flexDirection: 'row', gap: 14 }}>
+              <Avatar image={best.image} size={52} symbol={best.symbol} />
+              <View style={{ flex: 1 }}>
+                <Txt numberOfLines={1} variant="title">
+                  {best.name}
+                </Txt>
+                <Txt tone="muted">
+                  {best.symbol}
+                  {best.issuer ? ` by ${best.issuer}` : ''}
+                </Txt>
+              </View>
+            </View>
 
-          <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10 }}>
-            <Txt variant="monoLarge">{price?.usd === undefined && isPending ? '…' : formatUsd(price?.usd)}</Txt>
-            {change ? (
-              <Txt tone={price!.change24h! >= 0 ? 'gain' : 'loss'} variant="mono">
-                {change} 24h
-              </Txt>
-            ) : null}
-          </View>
-          {chart.data && chart.data.length > 1 ? (
-            <View style={{ gap: 2 }}>
-              <Sparkline closes={chart.data} />
-              <Txt tone="faint" variant="caption">
-                Last 7 days
-              </Txt>
+            <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10 }}>
+              <Txt variant="monoLarge">{price?.usd === undefined && isPending ? '…' : formatUsd(price?.usd)}</Txt>
+              {change ? (
+                <Txt tone={price!.change24h! >= 0 ? 'gain' : 'loss'} variant="mono">
+                  {change} 24h
+                </Txt>
+              ) : null}
             </View>
-          ) : null}
-          {query.kind === 'asset' ? (
-            <>
-              <Pill tone="lime">Tokenized real-world asset</Pill>
-              <SectionTitle>{`${candidates?.length ?? 0} tokenized versions`}</SectionTitle>
-              {(candidates ?? []).map((c) => (
-                <View
-                  key={c.coinId ?? c.solanaMint}
-                  style={{
-                    alignItems: 'center',
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    paddingVertical: 4,
-                  }}
-                >
-                  <Txt numberOfLines={1} style={{ flex: 1 }} variant="label">
-                    {c.symbol} · {c.issuer ?? c.name}
-                  </Txt>
-                  <Txt tone={c.solanaMint ? 'mint' : 'muted'} variant="caption">
-                    {c.solanaMint ? 'On Solana' : 'Other chains'}
-                  </Txt>
+            {chart.data && chart.data.length > 1 ? (
+              <View style={{ gap: 2 }}>
+                <Sparkline closes={chart.data} />
+                <Txt tone="faint" variant="caption">
+                  Last 7 days
+                </Txt>
+              </View>
+            ) : null}
+            {query.kind === 'asset' ? (
+              <>
+                <Pill tone="lime">Tokenized real-world asset</Pill>
+                <SectionTitle>{`${candidates?.length ?? 0} tokenized versions`}</SectionTitle>
+                {(candidates ?? []).map((c) => (
+                  <View
+                    key={c.coinId ?? c.solanaMint}
+                    style={{
+                      alignItems: 'center',
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      paddingVertical: 4,
+                    }}
+                  >
+                    <Txt numberOfLines={1} style={{ flex: 1 }} variant="label">
+                      {c.symbol} · {c.issuer ?? c.name}
+                    </Txt>
+                    <Txt tone={c.solanaMint ? 'mint' : 'muted'} variant="caption">
+                      {c.solanaMint ? 'On Solana' : 'Other chains'}
+                    </Txt>
+                  </View>
+                ))}
+              </>
+            ) : report.isPending ? (
+              <Txt tone="muted">Checking liquidity, age and holders…</Txt>
+            ) : own ? (
+              <>
+                <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+                  <Ionicons
+                    color={
+                      own.label === 'Original' ? colors.gain : own.label === 'Lookalike' ? colors.warn : colors.muted
+                    }
+                    name={VERDICT_ICON[own.label]}
+                    size={26}
+                  />
+                  <Txt variant="heading">{own.label}</Txt>
+                  {lookalikes > 0 ? (
+                    <Txt style={{ flex: 1 }} tone="muted" variant="small">
+                      {`${plural(lookalikes, 'lookalike')}, ${riskyChecked} risky`}
+                    </Txt>
+                  ) : null}
                 </View>
-              ))}
-            </>
-          ) : report.isPending ? (
-            <Txt tone="muted">Checking liquidity, age and holders…</Txt>
-          ) : own ? (
-            <>
-              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
-                <Ionicons
-                  color={
-                    own.label === 'Original' ? colors.gain : own.label === 'Lookalike' ? colors.warn : colors.muted
-                  }
-                  name={VERDICT_ICON[own.label]}
-                  size={26}
-                />
-                <Txt variant="heading">{own.label}</Txt>
-                {lookalikes > 0 ? (
-                  <Txt style={{ flex: 1 }} tone="muted" variant="small">
-                    {`${plural(lookalikes, 'lookalike')}, ${riskyChecked} risky`}
+                {own.reasons.length ? (
+                  <Txt tone="loss" variant="small">
+                    {own.reasons.join(', ')}
                   </Txt>
                 ) : null}
-              </View>
-              {own.reasons.length ? (
-                <Txt tone="loss" variant="small">
-                  {own.reasons.join(', ')}
-                </Txt>
-              ) : null}
-              {ownToken ? <TrustBars token={ownToken} /> : null}
-            </>
-          ) : null}
+                {ownToken ? <TrustBars token={ownToken} /> : null}
+              </>
+            ) : null}
 
-          {price?.usd ? <BuyPanel asset={best} assetUsd={price.usd} /> : null}
-
-          {query.kind !== 'asset' && lookalikes > 0 && ranked.length ? (
-            <View>
-              <Press
-                accessibilityRole="button"
-                accessibilityState={{ expanded: showLookalikes }}
-                onPress={() => setShowLookalikes((open) => !open)}
-                style={{ alignItems: 'center', flexDirection: 'row', gap: 8, paddingVertical: 8 }}
+            {price?.usd ? (
+              <View
+                onLayout={({ nativeEvent }) => {
+                  buyY.current = nativeEvent.layout.y
+                }}
               >
-                <Txt style={{ flex: 1 }} variant="heading">
-                  {plural(lookalikes, 'lookalike')}
-                </Txt>
-                <Ionicons color={colors.muted} name={showLookalikes ? 'chevron-up' : 'chevron-down'} size={20} />
-              </Press>
-              {showLookalikes ? (
-                <>
-                  <Txt tone="muted" variant="small">
-                    {`Top ${ranked.length} checked by liquidity, age, holders and GeckoTerminal score.`}
+                <BuyPanel
+                  asset={best}
+                  assetUsd={price.usd}
+                  onFocusAmount={() => scroll.current?.scrollTo({ animated: true, y: Math.max(0, buyY.current - 12) })}
+                />
+              </View>
+            ) : null}
+
+            {query.kind !== 'asset' && lookalikes > 0 && ranked.length ? (
+              <View>
+                <Press
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: showLookalikes }}
+                  onPress={() => setShowLookalikes((open) => !open)}
+                  style={{ alignItems: 'center', flexDirection: 'row', gap: 8, paddingVertical: 8 }}
+                >
+                  <Txt style={{ flex: 1 }} variant="heading">
+                    {plural(lookalikes, 'lookalike')}
                   </Txt>
-                  {ranked.slice(0, CHECKED).map((token) => (
-                    <TokenRow
-                      isOriginal={token.address === report.data?.original?.address}
-                      key={token.address}
-                      name={names.get(token.address) ?? token.address}
-                      token={token}
-                    />
-                  ))}
-                </>
+                  <Ionicons color={colors.muted} name={showLookalikes ? 'chevron-up' : 'chevron-down'} size={20} />
+                </Press>
+                {showLookalikes ? (
+                  <>
+                    <Txt tone="muted" variant="small">
+                      {`Top ${ranked.length} checked by liquidity, age, holders and GeckoTerminal score.`}
+                    </Txt>
+                    {ranked.slice(0, CHECKED).map((token) => (
+                      <TokenRow
+                        isOriginal={token.address === report.data?.original?.address}
+                        key={token.address}
+                        name={names.get(token.address) ?? token.address}
+                        token={token}
+                      />
+                    ))}
+                  </>
+                ) : null}
+              </View>
+            ) : null}
+
+            {best.solanaMint ? (
+              <Txt selectable style={{ paddingTop: 6 }} tone="faint" variant="mono">
+                {best.solanaMint}
+              </Txt>
+            ) : null}
+            <View style={{ gap: 4, paddingTop: 4 }}>
+              <Link label="Data provided by CoinGecko" url="https://www.coingecko.com" />
+              {best.solanaMint ? (
+                <Link label="On-chain data provided by GeckoTerminal" url="https://www.geckoterminal.com" />
               ) : null}
             </View>
-          ) : null}
-
-          {best.solanaMint ? (
-            <Txt selectable style={{ paddingTop: 6 }} tone="faint" variant="mono">
-              {best.solanaMint}
-            </Txt>
-          ) : null}
-          <View style={{ gap: 4, paddingTop: 4 }}>
-            <Link label="Data provided by CoinGecko" url="https://www.coingecko.com" />
-            {best.solanaMint ? (
-              <Link label="On-chain data provided by GeckoTerminal" url="https://www.geckoterminal.com" />
-            ) : null}
-          </View>
-        </ScrollView>
-      </View>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   )
 }
