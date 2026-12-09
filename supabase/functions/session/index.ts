@@ -1,3 +1,4 @@
+import { createLimit, guard } from '../_shared/limit.ts'
 import { sessionKey } from '../_shared/token.ts'
 import { verifySiws } from './chain.bundle.js'
 import { type Deps, handle, type Issued } from './handler.ts'
@@ -48,4 +49,7 @@ const deps: Deps = {
   verify: verifySiws,
 }
 
-Deno.serve((request) => handle(request, deps))
+// Sign-ins are rare; this stops nonce flooding.
+const limit = createLimit(env('SUPABASE_URL'), serviceKey)
+
+Deno.serve(guard(limit, 'session', [{ max: 30, seconds: 600 }], (request) => handle(request, deps)))

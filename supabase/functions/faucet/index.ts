@@ -1,3 +1,4 @@
+import { createLimit, guard } from '../_shared/limit.ts'
 import { type Deps, handle } from './handler.ts'
 import { sendDevnetSol } from './send.bundle.js'
 
@@ -42,4 +43,7 @@ const deps: Deps = {
   send: (address) => sendDevnetSol(secretKey, address),
 }
 
-Deno.serve((request) => handle(request, deps))
+// Fake Wallet makes a new address on every sign-in, so the per-wallet rule alone can be farmed.
+const limit = createLimit(env('SUPABASE_URL'), serviceKey)
+
+Deno.serve(guard(limit, 'faucet', [{ max: 3, seconds: 86_400 }], (request) => handle(request, deps)))

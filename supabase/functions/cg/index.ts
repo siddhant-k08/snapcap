@@ -1,3 +1,4 @@
+import { createLimit, guard } from '../_shared/limit.ts'
 import { type Deps, handle } from './handler.ts'
 
 declare const Deno: {
@@ -36,4 +37,7 @@ const cache: Deps['cache'] = {
 
 const deps: Deps = { apiKey: env('COINGECKO_API_KEY'), cache, fetch, now: Date.now }
 
-Deno.serve((request) => handle(request, deps))
+// A busy scan can make a hundred cached lookups a minute; this only stops runaway loops.
+const limit = createLimit(env('SUPABASE_URL'), serviceKey)
+
+Deno.serve(guard(limit, 'cg', [{ max: 300, seconds: 60 }], (request) => handle(request, deps)))

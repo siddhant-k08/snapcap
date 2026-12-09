@@ -1,3 +1,4 @@
+import { createLimit, guard } from '../_shared/limit.ts'
 import { sessionKey } from '../_shared/token.ts'
 import { type Deps, handle } from './handler.ts'
 
@@ -29,4 +30,7 @@ const deps: Deps = {
   now: () => Date.now(),
 }
 
-Deno.serve((request) => handle(request, deps))
+// One spot per scan, plus queued ones; more than this is not a person scanning.
+const limit = createLimit(env('SUPABASE_URL'), serviceKey)
+
+Deno.serve(guard(limit, 'spot', [{ max: 60, seconds: 3600 }], (request) => handle(request, deps)))

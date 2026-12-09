@@ -1,3 +1,4 @@
+import { createLimit, guard } from '../_shared/limit.ts'
 import { type Deps, handle, type Profile } from './handler.ts'
 import { createChain } from './chain.bundle.js'
 
@@ -44,4 +45,7 @@ const deps: Deps = {
   resolve,
 }
 
-Deno.serve((request) => handle(request, deps))
+// Each uncached wallet costs mainnet RPC calls.
+const limit = createLimit(env('SUPABASE_URL'), serviceKey)
+
+Deno.serve(guard(limit, 'seeker', [{ max: 120, seconds: 60 }], (request) => handle(request, deps)))

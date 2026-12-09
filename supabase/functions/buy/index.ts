@@ -1,3 +1,4 @@
+import { createLimit, guard } from '../_shared/limit.ts'
 import { createBuyer } from './chain.bundle.js'
 import { type Deps, handle } from './handler.ts'
 
@@ -49,4 +50,7 @@ const deps: Deps = {
   },
 }
 
-Deno.serve((request) => handle(request, deps))
+// Each prepared buy is signed by the treasury.
+const limit = createLimit(supabaseUrl, serviceKey)
+
+Deno.serve(guard(limit, 'buy', [{ max: 20, seconds: 3600 }], (request) => handle(request, deps)))
