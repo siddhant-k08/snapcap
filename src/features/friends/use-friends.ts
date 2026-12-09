@@ -7,6 +7,7 @@ import { isFollowing } from '@/features/friends/follows'
 import { rest } from '@/features/market/data-access/supabase-rest'
 import type { Scan } from '@/features/market/data-access/use-spotted'
 import { FUNCTIONS_URL } from '@/features/market/data-access/cg-get'
+import { FriendlyError, responseError } from '@/features/core/errors'
 
 /** The signed-in wallet's follow list, with follow and unfollow. Empty and inert when nobody is signed in. */
 export function useFollows() {
@@ -63,7 +64,7 @@ export async function findPerson(search: { address: string } | { name: string })
     headers: { 'content-type': 'application/json' },
     method: 'POST',
   })
-  if (response.status === 404) throw new Error(`${search.name} is not registered.`)
-  if (!response.ok) throw new Error('Could not look that name up. Try again.')
+  if (response.status === 404) throw new FriendlyError(`${search.name} is not registered.`)
+  if (!response.ok) throw responseError(response.status, null, 'Could not look that name up. Try again.')
   return (await response.json()) as Found
 }

@@ -31,6 +31,7 @@ import { FONT, useColors } from '@/features/ui/colors'
 import { Pill } from '@/features/ui/pill'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
+import { friendlyMessage } from '@/features/core/errors'
 
 const CHART_HEIGHT = 64
 
@@ -278,7 +279,7 @@ function BuyPanel({
         </View>
       ) : buy.error ? (
         <Txt tone={/cancel/i.test(buy.error.message) ? 'muted' : 'loss'} variant="small">
-          {/cancel/i.test(buy.error.message) ? 'Purchase cancelled.' : buy.error.message}
+          {/cancel/i.test(buy.error.message) ? 'Purchase cancelled.' : friendlyMessage(buy.error, buy.error.message)}
         </Txt>
       ) : null}
       <Txt tone="muted" variant="caption">

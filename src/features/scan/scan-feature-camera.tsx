@@ -25,6 +25,7 @@ import { Button } from '@/features/ui/button'
 import { useColors } from '@/features/ui/colors'
 import { Mark } from '@/features/ui/mark'
 import { Txt } from '@/features/ui/text'
+import { friendlyMessage } from '@/features/core/errors'
 
 const OCR_OPTIONS = { frameSkipThreshold: 5, language: 'latin' as const }
 const UPDATE_MS = 200
@@ -106,7 +107,7 @@ export function ScanFeatureCamera() {
       else setStatus('Nothing with a market found. Try getting closer.')
     } catch (error) {
       console.warn(error)
-      setStatus('Could not recognize the photo. Check your connection and try again.')
+      setStatus(friendlyMessage(error, 'Could not recognize the photo. Try again.'))
     } finally {
       setBusy(false)
     }

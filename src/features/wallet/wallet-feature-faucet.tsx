@@ -5,6 +5,7 @@ import { Linking } from 'react-native'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { Txt } from '@/features/ui/text'
 import { useGetBalance } from '@/features/wallet/data-access/use-get-balance'
+import { friendlyMessage, responseError } from '@/features/core/errors'
 
 const FAUCET_URL = 'https://cmrxdpzztqbknnikohmw.supabase.co/functions/v1/faucet'
 
@@ -22,7 +23,14 @@ export function WalletFeatureFaucet({ account }: { account: Account }) {
         headers: { 'content-type': 'application/json' },
         method: 'POST',
       })
-      if (!response.ok) throw new Error(`Faucet request failed: ${response.status}`)
+      if (!response.ok) {
+        throw responseError(
+          response.status,
+          null,
+          'Could not send test SOL. Tap to get some from faucet.solana.com.',
+          'This phone has had its test SOL for today. Tap to get more from faucet.solana.com.',
+        )
+      }
 
       // The transfer is sent but not yet confirmed.
       for (let attempt = 0; attempt < 20; attempt++) {
@@ -48,7 +56,7 @@ export function WalletFeatureFaucet({ account }: { account: Account }) {
         tone="warn"
         variant="small"
       >
-        Could not send test SOL. Tap to get some from faucet.solana.com.
+        {friendlyMessage(funding.error, 'Could not send test SOL. Tap to get some from faucet.solana.com.')}
       </Txt>
     )
   }

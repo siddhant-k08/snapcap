@@ -9,6 +9,7 @@ import { Sheet } from '@/features/ui/sheet'
 import { Txt } from '@/features/ui/text'
 
 import { PersonRow } from './person-row'
+import { friendlyMessage } from '@/features/core/errors'
 
 /** Find someone by .skr name or wallet address, then follow them or open their profile. */
 export function AddFriendSheet({
@@ -33,7 +34,7 @@ export function AddFriendSheet({
     try {
       setFound(await findPerson(parsed))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not find that person.')
+      setError(friendlyMessage(cause, 'Could not find that person.'))
     } finally {
       setBusy(false)
     }

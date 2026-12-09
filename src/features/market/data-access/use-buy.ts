@@ -12,6 +12,7 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 
 import { FUNCTIONS_URL } from '@/features/market/data-access/cg-get'
 import type { Candidate } from '@/features/market/resolve'
+import { FriendlyError, responseError } from '@/features/core/errors'
 
 export interface Bought {
   amount: number
@@ -56,12 +57,14 @@ export function useBuy(asset: Candidate) {
 
   return useMutation({
     mutationFn: async (lamports: bigint): Promise<Bought> => {
-      if (!account) throw new Error('Sign in on the Wallet tab to buy.')
+      if (!account) throw new FriendlyError('Sign in on the Wallet tab to buy.')
 
       // The wallet reports a short balance only as an invalid payload, so check first.
       const { value: balance } = await client.rpc.getBalance(account.address, { commitment: 'confirmed' }).send()
       if (balance < lamports + BUY_OVERHEAD_LAMPORTS) {
-        throw new Error(`Not enough devnet SOL. You need about ${Number(lamports + BUY_OVERHEAD_LAMPORTS) / 1e9} SOL.`)
+        throw new FriendlyError(
+          `Not enough devnet SOL. You need about ${Number(lamports + BUY_OVERHEAD_LAMPORTS) / 1e9} SOL.`,
+        )
       }
 
       const response = await fetch(`${FUNCTIONS_URL}/buy`, {
@@ -74,7 +77,7 @@ export function useBuy(asset: Candidate) {
         method: 'POST',
       })
       const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body.error ?? 'Could not prepare the purchase.')
+      if (!response.ok) throw responseError(response.status, body, body.error ?? 'Could not prepare the purchase.')
 
       const transaction = getTransactionDecoder().decode(getBase64Encoder().encode(body.transaction))
       const slot = await client.rpc.getSlot({ commitment: 'confirmed' }).send()

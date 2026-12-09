@@ -11,12 +11,13 @@ import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
 import { Button } from '@/features/ui/button'
 import { useColors } from '@/features/ui/colors'
 import { Txt } from '@/features/ui/text'
+import { FriendlyError, friendlyMessage } from '@/features/core/errors'
 
 async function selectionFromImage(uri: string): Promise<Selection> {
   const query = await recognize(uri)
-  if (!query) throw new Error('Nothing with a market found in this image.')
+  if (!query) throw new FriendlyError('Nothing with a market found in this image.')
   const [best] = await resolve(query, cgGet)
-  if (!best) throw new Error(`No market found for ${query.query}.`)
+  if (!best) throw new FriendlyError(`No market found for ${query.query}.`)
   return { best, query }
 }
 
@@ -68,7 +69,9 @@ export function ScanFeatureShareIntake() {
             </>
           ) : (
             <>
-              <Txt style={{ textAlign: 'center' }}>{intake.error?.message ?? 'Could not read the shared image.'}</Txt>
+              <Txt style={{ textAlign: 'center' }}>
+                {friendlyMessage(intake.error, 'Could not read the shared image.')}
+              </Txt>
               <Button label="Close" onPress={reset} variant="secondary" />
             </>
           )}
