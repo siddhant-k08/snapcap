@@ -17,7 +17,9 @@ const table = `${env('SUPABASE_URL')}/rest/v1/seeker_cache`
 const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')
 const dbHeaders = { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' }
 // A paid mainnet RPC can be set as a secret; the public endpoint is enough at demo scale, with the cache in front.
-const lookup: Deps['lookup'] = createLookup(Deno.env.get('SOLANA_MAINNET_RPC_URL') ?? 'https://api.mainnet-beta.solana.com')
+const lookup: Deps['lookup'] = createLookup(
+  Deno.env.get('SOLANA_MAINNET_RPC_URL') ?? 'https://api.mainnet-beta.solana.com',
+)
 
 const deps: Deps = {
   cache: {

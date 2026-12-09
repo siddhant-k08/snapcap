@@ -32,7 +32,11 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
 
   const body = await request.json().catch(() => null)
   const input: unknown = body?.wallets
-  if (!Array.isArray(input) || input.length > MAX_WALLETS || !input.every((w) => typeof w === 'string' && WALLET.test(w))) {
+  if (
+    !Array.isArray(input) ||
+    input.length > MAX_WALLETS ||
+    !input.every((w) => typeof w === 'string' && WALLET.test(w))
+  ) {
     return json({ error: 'invalid wallets' }, 400)
   }
 
