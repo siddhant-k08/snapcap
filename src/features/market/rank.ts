@@ -67,16 +67,24 @@ const MIN_ORIGINAL_SCORE = 50
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 
+/** The three signals a person can read at a glance, each from 0 to 1. Unknown signals count as 0. */
+export function trustFactors(token: Signals, now = Date.now()) {
+  return {
+    age: token.createdAt ? clamp((now - Date.parse(token.createdAt)) / (365 * 86_400_000)) : 0,
+    holders: token.top10Percent === undefined ? 0 : clamp((90 - token.top10Percent) / 60),
+    // $1K is nothing, $1M or more is full.
+    liquidity: token.liquidityUsd ? clamp(Math.log10(token.liquidityUsd / 1_000) / 3) : 0,
+  }
+}
+
 // Out of 100. Unknown signals earn nothing.
 function score(token: Signals, now: number) {
-  const liquidity = token.liquidityUsd ? clamp(Math.log10(token.liquidityUsd / 1_000) / 3) : 0
-  const age = token.createdAt ? clamp((now - Date.parse(token.createdAt)) / (365 * 86_400_000)) : 0
-  const spread = token.top10Percent === undefined ? 0 : clamp((90 - token.top10Percent) / 60)
+  const { age, holders, liquidity } = trustFactors(token, now)
 
   return Math.round(
     35 * liquidity +
       20 * age +
-      15 * spread +
+      15 * holders +
       20 * clamp((token.gtScore ?? 0) / 100) +
       (token.mintRevoked ? 5 : 0) +
       (token.freezeRevoked ? 5 : 0),
