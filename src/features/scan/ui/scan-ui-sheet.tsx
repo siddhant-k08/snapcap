@@ -7,10 +7,12 @@ import Svg, { Circle, Path } from 'react-native-svg'
 
 import { formatAge, formatCompactUsd, sparklinePath, verdict, type Verdict } from '@/features/market/asset'
 import { CHECKED, useAssetDetails } from '@/features/market/data-access/use-asset-details'
-import { BUY_LAMPORTS, useBuy } from '@/features/market/data-access/use-buy'
+import { useBuy } from '@/features/market/data-access/use-buy'
+import { useSolPrice } from '@/features/market/data-access/use-sol-price'
+import { BUY_OPTIONS, DEFAULT_BUY, estimate, formatTokenAmount } from '@/features/market/estimate'
 import { useMarket } from '@/features/market/data-access/use-market'
 import { useRecordScan } from '@/features/market/data-access/use-spotted'
-import type { Ranked } from '@/features/market/rank'
+import { type Ranked, trustFactors } from '@/features/market/rank'
 import type { Candidate } from '@/features/market/resolve'
 import { formatChange, formatUsd } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
@@ -18,6 +20,7 @@ import { Avatar } from '@/features/ui/avatar'
 import { Button } from '@/features/ui/button'
 import { useColors } from '@/features/ui/colors'
 import { Pill } from '@/features/ui/pill'
+import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
 
 const CHART_HEIGHT = 64
@@ -89,10 +92,13 @@ function TokenRow({ isOriginal, name, token }: { isOriginal: boolean; name: stri
   )
 }
 
-function BuyPanel({ asset }: { asset: Candidate }) {
+function BuyPanel({ asset, assetUsd }: { asset: Candidate; assetUsd: number }) {
   const colors = useColors()
   const buy = useBuy(asset)
-  const sol = Number(BUY_LAMPORTS) / 1e9
+  const { data: solUsd } = useSolPrice()
+  const [lamports, setLamports] = useState(DEFAULT_BUY)
+  const preview = estimate({ assetUsd, lamports, solUsd })
+  const sol = (value: bigint) => String(Number(value) / 1e9)
 
   return (
     <View
@@ -105,17 +111,79 @@ function BuyPanel({ asset }: { asset: Candidate }) {
         padding: 16,
       }}
     >
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+        {BUY_OPTIONS.map((option) => {
+          const selected = option === lamports
+          return (
+            <Press
+              accessibilityLabel={`${sol(option)} SOL`}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              disabled={buy.isPending}
+              key={String(option)}
+              onPress={() => {
+                setLamports(option)
+                buy.reset()
+              }}
+              style={{
+                alignItems: 'center',
+                backgroundColor: selected ? colors.lime : 'transparent',
+                borderColor: selected ? colors.lime : colors.line,
+                borderRadius: 999,
+                borderWidth: 1,
+                flex: 1,
+                height: 38,
+                justifyContent: 'center',
+              }}
+            >
+              <Txt style={{ color: selected ? colors.onLime : colors.ink, fontSize: 13 }} variant="mono">
+                {sol(option)}
+              </Txt>
+            </Press>
+          )
+        })}
+      </View>
+      <View style={{ gap: 4 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Txt tone="muted" variant="small">
+            You pay
+          </Txt>
+          <Txt variant="mono">{`${sol(lamports)} SOL`}</Txt>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Txt tone="muted" variant="small">
+            You get about
+          </Txt>
+          <Txt variant="mono">{preview ? `${formatTokenAmount(preview.amount)} ${asset.symbol}` : '…'}</Txt>
+        </View>
+        {preview ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Txt tone="muted" variant="small">
+              Worth
+            </Txt>
+            <Txt tone="muted" variant="mono">
+              {formatUsd(preview.usd)}
+            </Txt>
+          </View>
+        ) : null}
+      </View>
       <Button
         busy={buy.isPending}
-        label={buy.isPending ? 'Waiting for your wallet…' : `Buy ${asset.symbol} for ${sol} SOL`}
-        onPress={() => buy.mutate()}
+        label={
+          buy.isPending
+            ? 'Waiting for your wallet…'
+            : preview
+              ? `Buy ${formatTokenAmount(preview.amount)} ${asset.symbol}`
+              : `Buy ${asset.symbol} for ${sol(lamports)} SOL`
+        }
+        onPress={() => buy.mutate(lamports)}
         size="lg"
       />
       {buy.data ? (
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
           <Ionicons color={colors.mint} name="checkmark-circle" size={20} />
           <Txt style={{ flex: 1 }} variant="small">
-            {`Bought ${buy.data.amount.toPrecision(4)} ${asset.symbol}. `}
+            {`Bought ${formatTokenAmount(buy.data.amount)} ${asset.symbol}. `}
             <Txt
               accessibilityRole="link"
               onPress={() =>
@@ -134,8 +202,49 @@ function BuyPanel({ asset }: { asset: Candidate }) {
         </Txt>
       ) : null}
       <Txt tone="muted" variant="caption">
-        Devnet mirror market: real prices, test settlement.
+        Devnet mirror market: real prices, test settlement. The final amount uses the price at the moment you buy.
       </Txt>
+    </View>
+  )
+}
+
+/** Liquidity, age and holder spread for one token, as the ranking sees them. */
+function TrustBars({ token }: { token: Ranked }) {
+  const colors = useColors()
+  const factors = trustFactors(token)
+  const rows: [string, number, string][] = [
+    ['Liquidity', factors.liquidity, formatCompactUsd(token.liquidityUsd)],
+    ['Age', factors.age, token.createdAt ? `${formatAge(token.createdAt)} old` : 'Unknown'],
+    [
+      'Holders',
+      factors.holders,
+      token.top10Percent === undefined ? 'Unknown' : `Top 10 hold ${Math.round(token.top10Percent)}%`,
+    ],
+  ]
+
+  return (
+    <View style={{ gap: 10 }}>
+      {rows.map(([label, value, detail]) => (
+        <View key={label} style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Txt tone="muted" variant="small">
+              {label}
+            </Txt>
+            <Txt tone="muted" variant="caption">
+              {detail}
+            </Txt>
+          </View>
+          <View style={{ backgroundColor: colors.raised, borderRadius: 3, height: 6, overflow: 'hidden' }}>
+            <View
+              style={{
+                backgroundColor: value >= 0.66 ? colors.gain : value >= 0.33 ? colors.warn : colors.loss,
+                height: 6,
+                width: `${Math.max(4, Math.round(value * 100))}%`,
+              }}
+            />
+          </View>
+        </View>
+      ))}
     </View>
   )
 }
@@ -191,6 +300,8 @@ export function ScanUiSheet({
   const own = report.data && best.solanaMint ? verdict(report.data, best.solanaMint) : undefined
   const lookalikes = Math.max(0, (candidates?.length ?? 1) - 1)
   const riskyChecked = ranked.filter((t) => t.risky && t.address !== report.data?.original?.address).length
+  const ownToken = ranked.find((t) => t.address === best.solanaMint)
+  const [showLookalikes, setShowLookalikes] = useState(false)
 
   return (
     <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent transparent visible>
@@ -245,8 +356,6 @@ export function ScanUiSheet({
               </Txt>
             </View>
           ) : null}
-          {price?.usd ? <BuyPanel asset={best} /> : null}
-
           {query.kind === 'asset' ? (
             <>
               <Pill tone="lime">Tokenized real-world asset</Pill>
@@ -283,31 +392,50 @@ export function ScanUiSheet({
                   size={26}
                 />
                 <Txt variant="heading">{own.label}</Txt>
+                {lookalikes > 0 ? (
+                  <Txt style={{ flex: 1 }} tone="muted" variant="small">
+                    {`${lookalikes} lookalikes, ${riskyChecked} risky`}
+                  </Txt>
+                ) : null}
               </View>
               {own.reasons.length ? (
                 <Txt tone="loss" variant="small">
-                  {own.reasons.join(' · ')}
+                  {own.reasons.join(', ')}
                 </Txt>
               ) : null}
-              {lookalikes > 0 ? (
+              {ownToken ? <TrustBars token={ownToken} /> : null}
+            </>
+          ) : null}
+
+          {price?.usd ? <BuyPanel asset={best} assetUsd={price.usd} /> : null}
+
+          {query.kind !== 'asset' && lookalikes > 0 && ranked.length ? (
+            <View>
+              <Press
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showLookalikes }}
+                onPress={() => setShowLookalikes((open) => !open)}
+                style={{ alignItems: 'center', flexDirection: 'row', gap: 8, paddingVertical: 8 }}
+              >
+                <Txt style={{ flex: 1 }} variant="heading">{`${lookalikes} lookalikes`}</Txt>
+                <Ionicons color={colors.muted} name={showLookalikes ? 'chevron-up' : 'chevron-down'} size={20} />
+              </Press>
+              {showLookalikes ? (
                 <>
-                  <SectionTitle>{`${lookalikes} lookalikes`}</SectionTitle>
                   <Txt tone="muted" variant="small">
-                    {`Top ${ranked.length} checked by liquidity, age, holders and GeckoTerminal score. ${riskyChecked} look risky.`}
+                    {`Top ${ranked.length} checked by liquidity, age, holders and GeckoTerminal score.`}
                   </Txt>
-                  <View>
-                    {ranked.slice(0, CHECKED).map((token) => (
-                      <TokenRow
-                        isOriginal={token.address === report.data?.original?.address}
-                        key={token.address}
-                        name={names.get(token.address) ?? token.address}
-                        token={token}
-                      />
-                    ))}
-                  </View>
+                  {ranked.slice(0, CHECKED).map((token) => (
+                    <TokenRow
+                      isOriginal={token.address === report.data?.original?.address}
+                      key={token.address}
+                      name={names.get(token.address) ?? token.address}
+                      token={token}
+                    />
+                  ))}
                 </>
               ) : null}
-            </>
+            </View>
           ) : null}
 
           {best.solanaMint ? (
