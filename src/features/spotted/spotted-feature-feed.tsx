@@ -1,6 +1,6 @@
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useState } from 'react'
-import { FlatList, Image, Pressable, RefreshControl, Text, View } from 'react-native'
+import { FlatList, RefreshControl, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { type Scan, toSelection, useSpotted } from '@/features/market/data-access/use-spotted'
@@ -9,6 +9,12 @@ import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
 import { useSeekerProfiles } from '@/features/seeker/use-seeker'
 import { type SeekerProfile, whoLabel } from '@/features/seeker/who'
+import { Avatar } from '@/features/ui/avatar'
+import { useColors } from '@/features/ui/colors'
+import { Pill } from '@/features/ui/pill'
+import { Press } from '@/features/ui/press'
+import { DOCK_HEIGHT } from '@/features/ui/screen'
+import { Txt } from '@/features/ui/text'
 
 const HOW: Record<Scan['kind'], string> = {
   address: 'from an address',
@@ -18,93 +24,109 @@ const HOW: Record<Scan['kind'], string> = {
 }
 
 function ScanRow({
+  first,
   isMine,
   onPress,
   profile,
   scan,
 }: {
+  first: boolean
   isMine: boolean
   onPress: () => void
   profile: SeekerProfile | undefined
   scan: Scan
 }) {
+  const colors = useColors()
   const who = whoLabel({ isMine, profile, wallet: scan.wallet })
 
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
-      className="flex-row items-center gap-3 px-4 py-3 active:opacity-60"
       onPress={onPress}
+      scale={0.985}
+      style={{
+        alignItems: 'center',
+        borderTopColor: colors.line,
+        borderTopWidth: first ? 0 : 1,
+        flexDirection: 'row',
+        gap: 12,
+        paddingVertical: 14,
+      }}
     >
-      {scan.image ? (
-        <Image source={{ uri: scan.image }} style={{ borderRadius: 18, height: 36, width: 36 }} />
-      ) : (
-        <View
-          className="items-center justify-center"
-          style={{ backgroundColor: '#e5e5e5', borderRadius: 18, height: 36, width: 36 }}
-        >
-          <Text className="text-sm font-bold text-neutral-600">{scan.symbol.slice(0, 2)}</Text>
+      <Avatar image={scan.image} size={42} symbol={scan.symbol} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 8 }}>
+          <Txt variant="label">{scan.symbol}</Txt>
+          <Txt numberOfLines={1} style={{ flexShrink: 1 }} tone="muted" variant="small">
+            {scan.name}
+          </Txt>
         </View>
-      )}
-      <View className="flex-1">
-        <Text className="text-base font-semibold text-neutral-900 dark:text-white" numberOfLines={1}>
-          {scan.symbol} · {scan.name}
-        </Text>
-        <Text className="text-sm text-neutral-500" numberOfLines={1}>
-          {`${who} spotted it ${HOW[scan.kind]} · ${timeAgo(scan.created_at)}`}
-        </Text>
+        <Txt numberOfLines={1} tone="muted" variant="caption">
+          {`${who} spotted it ${HOW[scan.kind]}, ${timeAgo(scan.created_at)}`}
+        </Txt>
       </View>
       {profile?.sgt ? (
-        <Text
-          accessibilityLabel="Seeker owner"
-          className="overflow-hidden rounded-full px-2 py-0.5 text-xs font-bold text-white"
-          style={{ backgroundColor: '#16a34a' }}
-        >
+        <Pill accessibilityLabel="Seeker owner" tone="lime">
           Seeker
-        </Text>
+        </Pill>
       ) : null}
-    </Pressable>
+    </Press>
   )
 }
 
 export function SpottedFeatureFeed() {
   const { account } = useMobileWallet()
+  const colors = useColors()
   const feed = useSpotted()
   const profiles = useSeekerProfiles((feed.data ?? []).flatMap((scan) => (scan.wallet ? [scan.wallet] : [])))
   const [selection, setSelection] = useState<Selection>()
   const { top } = useSafeAreaInsets()
 
   return (
-    <View className="flex-1 bg-white dark:bg-black" style={{ paddingTop: top }}>
+    <View style={{ backgroundColor: colors.bg, flex: 1 }}>
       <FlatList
+        contentContainerStyle={{ paddingBottom: DOCK_HEIGHT + 32, paddingHorizontal: 20, paddingTop: top + 12 }}
         data={feed.data ?? []}
         keyExtractor={(scan) => String(scan.id)}
-        ListHeaderComponent={
-          <View className="gap-1 px-4 pb-2 pt-4">
-            <Text className="font-bold text-neutral-900 dark:text-white" style={{ fontSize: 28, lineHeight: 34 }}>
-              Spotted
-            </Text>
-            <Text className="text-base text-neutral-500">What people are scanning right now.</Text>
-          </View>
-        }
         ListEmptyComponent={
-          <Text className="p-6 text-center text-base text-neutral-500">
+          <Txt style={{ paddingVertical: 32, textAlign: 'center' }} tone={feed.isError ? 'loss' : 'muted'}>
             {feed.isPending
               ? 'Loading what people spotted…'
               : feed.isError
-                ? 'Could not load the feed. Pull to try again.'
-                : 'Nothing spotted yet. Scan something on the Scan tab.'}
-          </Text>
+                ? 'Could not load the feed. Pull down to try again.'
+                : 'Nothing spotted yet. Be the first: scan something on the Scan tab.'}
+          </Txt>
         }
-        refreshControl={<RefreshControl onRefresh={() => void feed.refetch()} refreshing={feed.isRefetching} />}
-        renderItem={({ item }) => (
+        ListHeaderComponent={
+          <View style={{ gap: 6, paddingBottom: 12 }}>
+            <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Txt variant="title">Spotted</Txt>
+              <Pill dot tone="mint">
+                Live
+              </Pill>
+            </View>
+            <Txt tone="muted">What people are scanning right now.</Txt>
+          </View>
+        }
+        refreshControl={
+          <RefreshControl
+            colors={[colors.lime]}
+            onRefresh={() => void feed.refetch()}
+            progressBackgroundColor={colors.surface}
+            refreshing={feed.isRefetching}
+            tintColor={colors.lime}
+          />
+        }
+        renderItem={({ index, item }) => (
           <ScanRow
+            first={index === 0}
             isMine={!!account && item.wallet === account.address}
             onPress={() => setSelection(toSelection(item))}
             profile={item.wallet ? profiles.data?.[item.wallet] : undefined}
             scan={item}
           />
         )}
+        showsVerticalScrollIndicator={false}
       />
       {selection ? <ScanUiSheet onClose={() => setSelection(undefined)} record={false} selection={selection} /> : null}
     </View>
