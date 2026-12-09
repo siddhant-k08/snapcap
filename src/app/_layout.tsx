@@ -2,14 +2,21 @@ import '../global.css'
 
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Tabs } from 'expo-router/js-tabs'
+import { ShareIntentProvider } from 'expo-share-intent'
+
 import { AppProviders } from '@/features/core/data-access/app-providers'
+import { ScanFeatureShareIntake } from '@/features/scan/scan-feature-share-intake'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
 export default function Layout() {
   return (
-    <AppProviders>
-      <AppTabs />
-    </AppProviders>
+    // Must wrap every other provider so a share that launches the app is not missed.
+    <ShareIntentProvider>
+      <AppProviders>
+        <AppTabs />
+        <ScanFeatureShareIntake />
+      </AppProviders>
+    </ShareIntentProvider>
   )
 }
 
