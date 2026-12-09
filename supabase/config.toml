@@ -19,3 +19,11 @@ verify_jwt = false
 [functions.seeker]
 # Public: reads public mainnet data for display only; at most 50 wallets per call, results cached.
 verify_jwt = false
+
+[functions.session]
+# Public: issues and checks Sign In With Solana payloads; every nonce is single use and expires in five minutes.
+verify_jwt = false
+
+[functions.spot]
+# Public: posts spots only for a valid session token; at most 20 per call, each within the last day.
+verify_jwt = false
