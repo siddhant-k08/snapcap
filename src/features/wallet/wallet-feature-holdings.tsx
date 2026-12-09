@@ -1,48 +1,87 @@
-import { Card } from 'heroui-native/card'
-import { Text, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { View } from 'react-native'
 
 import { useHoldings } from '@/features/market/data-access/use-holdings'
 import { priceKey } from '@/features/market/portfolio'
 import { formatUsd } from '@/features/scan/ui/format'
+import { Avatar } from '@/features/ui/avatar'
+import { Button } from '@/features/ui/button'
+import { useColors } from '@/features/ui/colors'
+import { Card } from '@/features/ui/screen'
+import { Txt } from '@/features/ui/text'
 
 export function WalletFeatureHoldings() {
   const { data, isError, isPending } = useHoldings()
+  const router = useRouter()
+  const colors = useColors()
+  const holdings = data?.holdings ?? []
 
   return (
-    <Card className="w-full gap-3 p-4">
-      <Card.Body className="gap-3">
-        <View className="flex-row items-baseline justify-between">
-          <Card.Title className="text-xl font-bold">Holdings</Card.Title>
-          {data?.holdings.length ? (
-            <Text className="text-xl font-bold text-neutral-900 dark:text-white">{formatUsd(data.total)}</Text>
-          ) : null}
+    <View style={{ gap: 12 }}>
+      <View style={{ alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Txt variant="heading">Your finds</Txt>
+        {holdings.length ? <Txt variant="mono">{formatUsd(data?.total)}</Txt> : null}
+      </View>
+
+      {isPending ? (
+        <Txt tone="muted">Loading…</Txt>
+      ) : isError ? (
+        <Txt tone="muted">Could not load your finds. Pull down to try again.</Txt>
+      ) : !holdings.length ? (
+        <View
+          style={{
+            alignItems: 'center',
+            borderColor: colors.line,
+            borderRadius: 24,
+            borderStyle: 'dashed',
+            borderWidth: 1.5,
+            gap: 14,
+            padding: 22,
+          }}
+        >
+          <Txt style={{ textAlign: 'center' }} tone="muted">
+            Nothing here yet. Scan something, tap its tag and buy it on devnet.
+          </Txt>
+          <Button label="Open scanner" onPress={() => router.navigate('/scan')} size="md" variant="secondary" />
         </View>
-        {isPending ? (
-          <Text className="text-base text-neutral-500">Loading…</Text>
-        ) : isError ? (
-          <Text className="text-base text-neutral-500">Could not load holdings.</Text>
-        ) : !data?.holdings.length ? (
-          <Text className="text-base text-neutral-500">Nothing yet. Scan something and buy it on devnet.</Text>
-        ) : (
-          data.holdings.map((h) => {
-            const price = data.prices[priceKey(h)]
+      ) : (
+        <Card padded={false}>
+          {holdings.map((h, index) => {
+            const price = data?.prices[priceKey(h)]
             return (
-              <View className="flex-row items-center justify-between" key={h.mint}>
-                <View className="flex-1">
-                  <Text className="text-base font-semibold text-neutral-900 dark:text-white">{h.symbol}</Text>
-                  <Text className="text-sm text-neutral-500" numberOfLines={1}>
-                    {`${h.amount.toPrecision(4)} · ${h.name}`}
-                  </Text>
+              <View
+                key={h.mint}
+                style={{
+                  alignItems: 'center',
+                  borderTopColor: colors.line,
+                  borderTopWidth: index === 0 ? 0 : 1,
+                  flexDirection: 'row',
+                  gap: 12,
+                  paddingHorizontal: 18,
+                  paddingVertical: 14,
+                }}
+              >
+                <Avatar symbol={h.symbol} />
+                <View style={{ flex: 1 }}>
+                  <Txt variant="label">{h.symbol}</Txt>
+                  <Txt numberOfLines={1} tone="muted" variant="small">
+                    {h.name}
+                  </Txt>
                 </View>
-                <Text className="text-base text-neutral-900 dark:text-white">
-                  {price === undefined ? 'No price' : formatUsd(h.amount * price)}
-                </Text>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Txt variant="mono">{price === undefined ? 'No price' : formatUsd(h.amount * price)}</Txt>
+                  <Txt tone="muted" variant="caption">
+                    {`${h.amount.toPrecision(4)} ${h.symbol}`}
+                  </Txt>
+                </View>
               </View>
             )
-          })
-        )}
-        <Text className="text-xs text-neutral-500">Devnet mirrors valued at live CoinGecko prices.</Text>
-      </Card.Body>
-    </Card>
+          })}
+        </Card>
+      )}
+      <Txt tone="faint" variant="caption">
+        Devnet mirrors, valued at live CoinGecko prices.
+      </Txt>
+    </View>
   )
 }

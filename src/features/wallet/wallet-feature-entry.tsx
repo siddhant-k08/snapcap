@@ -1,19 +1,30 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { useState } from 'react'
+
+import { Screen } from '@/features/ui/screen'
 import { WalletFeatureConnected } from '@/features/wallet/wallet-feature-connected'
 import { WalletFeatureOnboarding } from '@/features/wallet/wallet-feature-onboarding'
 
 export function WalletFeatureEntry() {
   const wallet = useMobileWallet()
   const { account } = wallet
+  const queryClient = useQueryClient()
+  const [refreshing, setRefreshing] = useState(false)
 
   return (
-    <ShellUiPage contentClassName="flex-1">
-      {account ? (
-        <WalletFeatureConnected account={account} wallet={wallet} />
-      ) : (
-        <WalletFeatureOnboarding wallet={wallet} />
-      )}
-    </ShellUiPage>
+    <Screen
+      onRefresh={
+        account
+          ? () => {
+              setRefreshing(true)
+              void queryClient.invalidateQueries().finally(() => setRefreshing(false))
+            }
+          : undefined
+      }
+      refreshing={refreshing}
+    >
+      {account ? <WalletFeatureConnected account={account} /> : <WalletFeatureOnboarding wallet={wallet} />}
+    </Screen>
   )
 }

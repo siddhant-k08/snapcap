@@ -1,72 +1,39 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { Account } from '@wallet-ui/react-native-kit'
-import { Card } from 'heroui-native/card'
-import { Chip } from 'heroui-native/chip'
-import { useToast } from 'heroui-native/toast'
-import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { Pill } from '@/features/ui/pill'
+import { Txt } from '@/features/ui/text'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
-import { ellipsify } from '@/features/wallet/util/ellipsify'
-import { formatError } from '@/features/wallet/util/format-error'
 
-const WALLET_DISCONNECT_TOAST_ID = 'wallet-disconnect-error'
+const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`
+const title = (label: string) => label.charAt(0).toUpperCase() + label.slice(1)
 
-export function WalletFeatureAccount({ account, disconnect }: { account: Account; disconnect: () => Promise<void> }) {
-  const label = account.label ?? 'Mobile wallet'
-  const { tintColor } = useTheme()
-  const { toast } = useToast()
-  const [isDisconnecting, setIsDisconnecting] = useState(false)
+/** Who is signed in: their .skr name when they have one, always the short address beside it. */
+export function WalletFeatureAccount({ account }: { account: Account }) {
+  const { cluster } = useAppCluster()
   const { data: skrDomain } = useGetPrimarySkrDomain(account.address)
   const { data: isSeekerVerified } = useHasSeekerGenesisToken(account.address)
 
-  async function handleDisconnect() {
-    if (isDisconnecting) {
-      return
-    }
-
-    setIsDisconnecting(true)
-    try {
-      toast.hide(WALLET_DISCONNECT_TOAST_ID)
-      await disconnect()
-    } catch (error) {
-      toast.show({
-        description: formatError(error),
-        id: WALLET_DISCONNECT_TOAST_ID,
-        label: 'Could not disconnect wallet',
-        placement: 'bottom',
-        variant: 'danger',
-      })
-    } finally {
-      setIsDisconnecting(false)
-    }
-  }
-
   return (
-    <Card className="gap-2 p-5">
-      <View className="flex-row items-center gap-2">
-        <Ionicons color={tintColor} name="wallet-outline" size={22} />
-        <Card.Title className="flex-1 text-xl font-bold">{label}</Card.Title>
-        <Pressable
-          accessibilityLabel="Disconnect wallet"
-          accessibilityRole="button"
-          className="items-center justify-center rounded-full"
-          disabled={isDisconnecting}
-          onPress={() => void handleDisconnect()}
-        >
-          <Ionicons color={tintColor} name="power" size={18} />
-        </Pressable>
+    <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt numberOfLines={1} variant="title">
+          {skrDomain ?? short(account.address)}
+        </Txt>
+        <Txt tone="muted" variant="small">
+          {skrDomain
+            ? `${short(account.address)} in ${title(account.label ?? 'your wallet')}`
+            : `Connected with ${title(account.label ?? 'your wallet')}`}
+        </Txt>
       </View>
-      <Card.Description className="leading-relaxed">
-        {skrDomain ? `${skrDomain} · ${ellipsify(account.address)}` : ellipsify(account.address)}
-      </Card.Description>
-      {isSeekerVerified ? (
-        <Chip className="self-start" color="success" size="sm" variant="soft">
-          Seeker verified
-        </Chip>
-      ) : null}
-    </Card>
+      <View style={{ alignItems: 'flex-end', gap: 6 }}>
+        <Pill dot tone={cluster.id === 'solana:mainnet' ? 'warn' : 'mint'}>
+          {cluster.label}
+        </Pill>
+        {isSeekerVerified ? <Pill tone="lime">Seeker</Pill> : null}
+      </View>
+    </View>
   )
 }

@@ -1,37 +1,39 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { Account, useMobileWallet } from '@wallet-ui/react-native-kit'
+import type { Account } from '@wallet-ui/react-native-kit'
 import { Link } from 'expo-router'
-import { Button } from 'heroui-native/button'
 import { View } from 'react-native'
 
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { useColors } from '@/features/ui/colors'
+import { Press } from '@/features/ui/press'
+import { Card } from '@/features/ui/screen'
+import { Txt } from '@/features/ui/text'
 import { WalletFeatureAccount } from '@/features/wallet/wallet-feature-account'
 import { WalletFeatureBalance } from '@/features/wallet/wallet-feature-balance'
-import { WalletFeatureFaucet } from '@/features/wallet/wallet-feature-faucet'
 import { WalletFeatureHoldings } from '@/features/wallet/wallet-feature-holdings'
 
-export function WalletFeatureConnected({
-  account,
-  wallet,
-}: {
-  account: Account
-  wallet: ReturnType<typeof useMobileWallet>
-}) {
-  const { tintColor } = useTheme()
+export function WalletFeatureConnected({ account }: { account: Account }) {
+  const colors = useColors()
 
   return (
-    <View className="gap-6">
-      <WalletFeatureAccount account={account} disconnect={wallet.disconnect} />
+    <View style={{ gap: 22 }}>
+      <WalletFeatureAccount account={account} />
       <WalletFeatureBalance account={account} />
-      <WalletFeatureFaucet account={account} />
       <WalletFeatureHoldings />
       <Link asChild href="./activity">
-        <Button variant="outline">
-          <View className="flex-row items-center justify-center gap-2">
-            <Ionicons color={tintColor} name="time-outline" size={18} />
-            <Button.Label>Activity</Button.Label>
-          </View>
-        </Button>
+        <Press accessibilityRole="button">
+          <Card>
+            <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
+              <Ionicons color={colors.muted} name="time-outline" size={22} />
+              <View style={{ flex: 1 }}>
+                <Txt variant="label">Activity</Txt>
+                <Txt tone="muted" variant="small">
+                  Your latest transactions.
+                </Txt>
+              </View>
+              <Ionicons color={colors.faint} name="chevron-forward" size={18} />
+            </View>
+          </Card>
+        </Press>
       </Link>
     </View>
   )
