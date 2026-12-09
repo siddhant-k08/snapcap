@@ -51,12 +51,13 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (body?.action === 'nonce') {
     const issued: Issued = {
       chainId: 'solana:devnet',
-      domain: 'snapcap',
+      // Must match the wallet identity's https domain, which hosts the app's Digital Asset Links.
+      domain: 'siddhant-k08.github.io',
       expirationTime: new Date(now + NONCE_TTL_MS).toISOString(),
       issuedAt: new Date(now).toISOString(),
       nonce: deps.nonce(),
       statement: 'Sign in to Snapcap. Devnet only, no real funds.',
-      uri: 'snapcap://snapcap',
+      uri: 'https://siddhant-k08.github.io/snapcap/',
       version: '1',
     }
     await deps.nonces.put(issued)

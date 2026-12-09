@@ -15,12 +15,12 @@ function wallet() {
 
 const issued = {
   chainId: 'solana:devnet',
-  domain: 'snapcap',
+  domain: 'siddhant-k08.github.io',
   expirationTime: '2026-12-09T12:05:00.000Z',
   issuedAt: '2026-12-09T12:00:00.000Z',
   nonce: 'nonce123456789ab',
   statement: 'Sign in to Snapcap. Devnet only, no real funds.',
-  uri: 'snapcap://snapcap',
+  uri: 'https://siddhant-k08.github.io/snapcap/',
   version: '1',
 }
 

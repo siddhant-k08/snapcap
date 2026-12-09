@@ -11,7 +11,9 @@ import { createClusterProps } from '@/features/cluster/data-access/create-cluste
 import { useColors } from '@/features/ui/colors'
 import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 
-const identity: AppIdentity = { name: 'Snapcap', uri: 'snapcap://snapcap' }
+// Wallets verify an Android app through Digital Asset Links on an https domain (MWA spec). This domain hosts
+// /.well-known/assetlinks.json naming app.snapcap.android and its signing keys; Phantom refuses anything else.
+const identity: AppIdentity = { icon: 'icon.png', name: 'Snapcap', uri: 'https://siddhant-k08.github.io/snapcap/' }
 const queryClient = new QueryClient()
 const clusterConfig = createClusterProps()
 
