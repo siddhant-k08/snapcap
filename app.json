@@ -8,9 +8,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.snapcap",
+      "package": "app.snapcap.android",
       "predictiveBackGestureEnabled": false,
-      "permissions": ["android.permission.CAMERA"]
+      "permissions": ["android.permission.CAMERA"],
+      "versionCode": 1
     },
     "experiments": {
       "reactCompiler": true,
@@ -58,7 +59,8 @@
           "androidIntentFilters": ["image/*"],
           "disableIOS": true
         }
-      ]
+      ],
+      "./plugins/with-release-signing"
     ],
     "scheme": "snapcap",
     "slug": "snapcap",
@@ -67,6 +69,7 @@
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
-    }
+    },
+    "version": "1.0.0"
   }
 }
