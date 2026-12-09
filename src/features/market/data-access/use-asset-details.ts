@@ -23,6 +23,23 @@ async function fetchChart(mint: string) {
   return chartCloses(ohlcv as Parameters<typeof chartCloses>[0])
 }
 
+/**
+ * Seven days of closes for a token, shared by the asset sheet and the wallet rows. A token known only by its
+ * CoinGecko id (older mirrors) is charted through its Solana mint, when CoinGecko lists one.
+ */
+export function useChart({ coinId, solanaMint }: { coinId?: string | null; solanaMint?: string | null }) {
+  return useQuery({
+    enabled: !!(solanaMint || coinId),
+    queryFn: async () => {
+      const mint =
+        solanaMint ?? ((await cgGet(`/coins/${coinId}`)) as { platforms?: { solana?: string } }).platforms?.solana
+      return mint ? fetchChart(mint) : []
+    },
+    queryKey: ['chart', solanaMint ?? coinId],
+    staleTime: 5 * 60_000,
+  })
+}
+
 export function useAssetDetails(query: Query, candidates: Candidate[] | undefined, best: Candidate) {
   // Tokenized assets are issued by known companies, so they are listed rather than ranked as copies.
   const mints =
@@ -41,12 +58,7 @@ export function useAssetDetails(query: Query, candidates: Candidate[] | undefine
     staleTime: 5 * 60_000,
   })
 
-  const chart = useQuery({
-    enabled: !!best.solanaMint,
-    queryFn: () => fetchChart(best.solanaMint!),
-    queryKey: ['chart', best.solanaMint],
-    staleTime: 5 * 60_000,
-  })
+  const chart = useChart({ solanaMint: best.solanaMint })
 
   return { chart, report }
 }

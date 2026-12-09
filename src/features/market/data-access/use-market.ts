@@ -8,7 +8,7 @@ export interface Price {
   usd?: number
 }
 
-async function getPrice({ coinId, solanaMint }: Candidate): Promise<Price> {
+export async function getPrice({ coinId, solanaMint }: Pick<Candidate, 'coinId' | 'solanaMint'>): Promise<Price> {
   if (coinId) {
     const result = (await cgGet(`/simple/price?ids=${coinId}&vs_currencies=usd&include_24hr_change=true`)) as Record<
       string,
@@ -22,6 +22,16 @@ async function getPrice({ coinId, solanaMint }: Candidate): Promise<Price> {
   return { usd: data.attributes.price_usd ? Number(data.attributes.price_usd) : undefined }
 }
 
+/** A token's live price and 24h change. Shared cache: the tag, the sheet and the wallet all read the same entry. */
+export function usePrice(token: Pick<Candidate, 'coinId' | 'solanaMint'> | undefined) {
+  return useQuery({
+    enabled: !!token && !!(token.coinId || token.solanaMint),
+    queryFn: () => getPrice(token!),
+    queryKey: ['price', token?.coinId ?? token?.solanaMint],
+    refetchInterval: 60_000,
+  })
+}
+
 /** Resolves a detected thing to its best market and that market's price. */
 export function useMarket({ kind, query }: Query) {
   const candidates = useQuery({
@@ -30,12 +40,7 @@ export function useMarket({ kind, query }: Query) {
     staleTime: 5 * 60_000,
   })
   const best = candidates.data?.[0]
-  const price = useQuery({
-    enabled: !!best,
-    queryFn: () => getPrice(best!),
-    queryKey: ['price', best?.coinId ?? best?.solanaMint],
-    refetchInterval: 60_000,
-  })
+  const price = usePrice(best)
 
   return {
     best,

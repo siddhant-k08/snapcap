@@ -113,7 +113,7 @@ function BuyPanel({
 }) {
   const colors = useColors()
   const buy = useBuy(asset)
-  const { data: solUsd } = useSolPrice()
+  const solUsd = useSolPrice().data?.usd
   const [choice, setChoice] = useState<bigint | 'custom'>(DEFAULT_BUY)
   const [customText, setCustomText] = useState('')
   const custom = choice === 'custom' ? parseSolAmount(customText) : undefined

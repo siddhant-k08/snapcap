@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 
 import { cgGet } from '@/features/market/data-access/cg-get'
+import { getPrice, type Price } from '@/features/market/data-access/use-market'
 import { rest } from '@/features/market/data-access/supabase-rest'
-import { holdingsFrom, type MirrorMint, priceKey, totalUsd } from '@/features/market/portfolio'
+import { type Holding, holdingsFrom, type MirrorMint, priceKey, totalUsd } from '@/features/market/portfolio'
 
 async function livePrices(holdings: MirrorMint[]) {
   const prices: Record<string, number | undefined> = {}
@@ -51,5 +52,19 @@ export function useHoldings() {
     },
     queryKey: ['holdings', chain, account?.address],
     refetchInterval: 60_000,
+  })
+}
+
+/** Each holding's price and 24h change, from the same cache entries the scanner and sheet use. */
+export function useHoldingQuotes(holdings: Holding[]) {
+  return useQueries({
+    combine: (results) =>
+      Object.fromEntries(holdings.map((h, i) => [priceKey(h), results[i]?.data])) as Record<string, Price | undefined>,
+    queries: holdings.map((h) => ({
+      enabled: !!priceKey(h),
+      queryFn: () => getPrice({ coinId: h.coin_id ?? undefined, solanaMint: h.solana_mint ?? undefined }),
+      queryKey: ['price', priceKey(h)],
+      refetchInterval: 60_000,
+    })),
   })
 }
