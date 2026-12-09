@@ -8,17 +8,17 @@ const image = { height: 1280, width: 720 }
 const view = { height: 640, width: 360 }
 const line = (text: string, x = 100, y = 200) => ({ box: { height: 40, width: 120, x, y }, text })
 
-test('turns recognized lines into positioned queries', () => {
+test('turns recognized lines into queries pinned under their text', () => {
   assert.deepEqual(detect([line('buy $WIF'), line('Fine Gold', 400, 600)], image, view), [
-    { key: 'ticker:WIF', query: { kind: 'ticker', query: 'WIF' }, x: 80, y: 100 },
-    { key: 'asset:gold', query: { kind: 'asset', query: 'gold' }, x: 230, y: 300 },
+    { key: 'ticker:WIF', query: { kind: 'ticker', query: 'WIF' }, x: 80, y: 120 },
+    { key: 'asset:gold', query: { kind: 'asset', query: 'gold' }, x: 230, y: 320 },
   ])
 })
 
 test('maps coordinates when the preview is cropped to fill the view', () => {
   // Same image in a square view: scaled by 0.5 and cropped 140 above and below.
   const [found] = detect([line('$WIF')], image, { height: 360, width: 360 })
-  assert.deepEqual([found.x, found.y], [80, -40])
+  assert.deepEqual([found.x, found.y], [80, -20])
 })
 
 test('keeps one entry per thing and ignores plain text', () => {

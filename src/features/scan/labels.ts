@@ -56,9 +56,9 @@ export function detect(lines: TextLine[], image: Size, view: Size): Detection[] 
         found.set(key, {
           key,
           query,
-          // Pinned to the middle of the top edge.
+          // Pinned under the middle of the text, so the tag hangs from it instead of covering it.
           x: Math.round((box.x + box.width / 2) * scale + offsetX),
-          y: Math.round(box.y * scale + offsetY),
+          y: Math.round((box.y + box.height) * scale + offsetY),
         })
       }
     }
