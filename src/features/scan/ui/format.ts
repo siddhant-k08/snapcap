@@ -9,3 +9,8 @@ export function formatUsd(value: number | undefined) {
 export function formatChange(value: number | undefined) {
   return value === undefined ? undefined : `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`
 }
+
+/** "1 lookalike", "27 lookalikes". */
+export function plural(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`
+}
