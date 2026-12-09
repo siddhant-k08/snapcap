@@ -1,27 +1,68 @@
 import { useRouter } from 'expo-router'
 import { View } from 'react-native'
 
-import { useHoldings } from '@/features/market/data-access/use-holdings'
-import { priceKey } from '@/features/market/portfolio'
-import { formatUsd } from '@/features/scan/ui/format'
+import { useChart } from '@/features/market/data-access/use-asset-details'
+import { useHoldingQuotes, useHoldings } from '@/features/market/data-access/use-holdings'
+import { formatTokenAmount } from '@/features/market/estimate'
+import { type Holding, priceKey } from '@/features/market/portfolio'
+import type { Price } from '@/features/market/data-access/use-market'
+import { formatChange, formatUsd } from '@/features/scan/ui/format'
 import { Avatar } from '@/features/ui/avatar'
 import { Button } from '@/features/ui/button'
 import { useColors } from '@/features/ui/colors'
+import { MiniChart } from '@/features/ui/mini-chart'
 import { Card } from '@/features/ui/screen'
 import { Txt } from '@/features/ui/text'
+
+function HoldingRow({ first, holding: h, quote }: { first: boolean; holding: Holding; quote: Price }) {
+  const colors = useColors()
+  const chart = useChart({ coinId: h.coin_id, solanaMint: h.solana_mint })
+  const change = formatChange(quote.change24h)
+
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        borderTopColor: colors.line,
+        borderTopWidth: first ? 0 : 1,
+        flexDirection: 'row',
+        gap: 12,
+        paddingHorizontal: 18,
+        paddingVertical: 14,
+      }}
+    >
+      <Avatar symbol={h.symbol} />
+      <View style={{ flex: 1 }}>
+        <Txt numberOfLines={1} variant="label">
+          {h.name}
+        </Txt>
+        <Txt numberOfLines={1} tone="muted" variant="small">
+          {`${formatTokenAmount(h.amount)} ${h.symbol}`}
+        </Txt>
+      </View>
+      {chart.data && chart.data.length > 1 ? <MiniChart closes={chart.data} /> : null}
+      <View style={{ alignItems: 'flex-end', minWidth: 72 }}>
+        <Txt variant="mono">{quote.usd === undefined ? 'No price' : formatUsd(h.amount * quote.usd)}</Txt>
+        {change ? (
+          <Txt tone={(quote.change24h ?? 0) >= 0 ? 'gain' : 'loss'} style={{ fontSize: 12 }} variant="mono">
+            {change}
+          </Txt>
+        ) : null}
+      </View>
+    </View>
+  )
+}
 
 export function WalletFeatureHoldings() {
   const { data, isError, isPending } = useHoldings()
   const router = useRouter()
   const colors = useColors()
   const holdings = data?.holdings ?? []
+  const quotes = useHoldingQuotes(holdings)
 
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Txt variant="heading">Your finds</Txt>
-        {holdings.length ? <Txt variant="mono">{formatUsd(data?.total)}</Txt> : null}
-      </View>
+      <Txt variant="heading">Your finds</Txt>
 
       {isPending ? (
         <Txt tone="muted">Loading…</Txt>
@@ -46,37 +87,14 @@ export function WalletFeatureHoldings() {
         </View>
       ) : (
         <Card padded={false}>
-          {holdings.map((h, index) => {
-            const price = data?.prices[priceKey(h)]
-            return (
-              <View
-                key={h.mint}
-                style={{
-                  alignItems: 'center',
-                  borderTopColor: colors.line,
-                  borderTopWidth: index === 0 ? 0 : 1,
-                  flexDirection: 'row',
-                  gap: 12,
-                  paddingHorizontal: 18,
-                  paddingVertical: 14,
-                }}
-              >
-                <Avatar symbol={h.symbol} />
-                <View style={{ flex: 1 }}>
-                  <Txt variant="label">{h.symbol}</Txt>
-                  <Txt numberOfLines={1} tone="muted" variant="small">
-                    {h.name}
-                  </Txt>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Txt variant="mono">{price === undefined ? 'No price' : formatUsd(h.amount * price)}</Txt>
-                  <Txt tone="muted" variant="caption">
-                    {`${h.amount.toPrecision(4)} ${h.symbol}`}
-                  </Txt>
-                </View>
-              </View>
-            )
-          })}
+          {holdings.map((h, index) => (
+            <HoldingRow
+              first={index === 0}
+              holding={h}
+              key={h.mint}
+              quote={quotes[priceKey(h)] ?? { usd: data?.prices[priceKey(h)] }}
+            />
+          ))}
         </Card>
       )}
       <Txt tone="faint" variant="caption">
