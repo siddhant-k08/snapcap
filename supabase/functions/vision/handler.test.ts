@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { handle, MAX_IMAGE_CHARS, type Recognition } from './handler.ts'
+import { type Deps, handle, MAX_IMAGE_CHARS, type Recognition } from './handler.ts'
 
 // Base64 of a JPEG header, enough for type detection.
 const JPEG = '/9j/4AAQSkZJRg=='
@@ -17,7 +17,7 @@ function setup(first: () => Promise<string>, second: () => Promise<string> = asy
       return run()
     },
   })
-  const deps = {
+  const deps: Deps = {
     cache: {
       get: async (hash: string) => cache.get(hash),
       set: async (hash: string, value: Recognition) => void cache.set(hash, value),
@@ -74,4 +74,17 @@ test('rejects missing, oversized or non-image input', async () => {
   }
   assert.equal((await handle(new Request('https://x.co/vision'), deps)).status, 405)
   assert.equal(calls.length, 0)
+})
+
+test('a fresh image is refused once the daily recognition budget is spent, a cached one still answers', async () => {
+  const { deps, post } = setup(async () => NIKE)
+  deps.quota = async () => false
+  const fresh = await post({ image: JPEG })
+  assert.equal(fresh.status, 429)
+  assert.deepEqual(await fresh.json(), { error: 'daily recognition limit reached' })
+
+  deps.quota = async () => true
+  assert.equal((await post({ image: JPEG })).status, 200)
+  deps.quota = async () => false
+  assert.equal((await post({ image: JPEG })).status, 200)
 })

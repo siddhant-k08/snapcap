@@ -22,6 +22,8 @@ export interface Deps {
     set: (hash: string, value: Recognition) => Promise<void>
   }
   providers: Provider[]
+  /** Whether today's shared budget of model calls has room. Cached answers never count against it. */
+  quota?: () => Promise<boolean>
 }
 
 // About 1.5 MB of image. The app downscales before sending.
@@ -67,6 +69,11 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   const hash = await sha256(data)
   const cached = await deps.cache.get(hash).catch(() => undefined)
   if (cached) return json(cached, 200, { 'x-cache': 'HIT' })
+
+  // The free model tiers are shared by every user, so a fresh image waits once today's budget is spent.
+  if (deps.quota && !(await deps.quota().catch(() => true))) {
+    return json({ error: 'daily recognition limit reached' }, 429)
+  }
 
   for (const provider of deps.providers) {
     try {

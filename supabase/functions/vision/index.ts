@@ -1,3 +1,4 @@
+import { createLimit, guard } from '../_shared/limit.ts'
 import { type Deps, handle } from './handler.ts'
 import { gemini, groq } from './providers.ts'
 
@@ -35,4 +36,10 @@ const deps: Deps = {
   providers: [gemini(env('GEMINI_API_KEY')), groq(env('GROQ_API_KEY'))],
 }
 
-Deno.serve((request) => handle(request, deps))
+// Each fresh photo spends a free-tier model call.
+const limit = createLimit(env('SUPABASE_URL'), serviceKey)
+
+// Gemini's free tier allows about 500 calls a day across everyone; keep a margin for retries and the fallback.
+deps.quota = () => limit('vision:global', 400, 86_400)
+
+Deno.serve(guard(limit, 'vision', [{ max: 30, seconds: 3600 }], (request) => handle(request, deps)))
