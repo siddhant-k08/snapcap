@@ -1,5 +1,5 @@
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { renewSession, signInAndVerify } from '@/features/session/session-api'
 import { readQueue, readSession, sessionVersion, subscribe } from '@/features/session/session-store'
@@ -11,9 +11,13 @@ const TTL_MS = 30 * DAY_MS
 export function useSession() {
   const { account, signIn } = useMobileWallet()
   const wallet = account?.address
-  useSyncExternalStore(subscribe, sessionVersion)
-  const session = wallet ? readSession(wallet) : undefined
-  const queued = wallet ? readQueue(wallet).length : 0
+  const version = useSyncExternalStore(subscribe, sessionVersion)
+  // The store is read outside React, so the version has to be a dependency or the compiler caches stale values.
+  const { queued, session } = useMemo(
+    () => ({ queued: wallet ? readQueue(wallet).length : 0, session: wallet ? readSession(wallet) : undefined }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [wallet, version],
+  )
   const [state, setState] = useState<{ error?: string; verifying: boolean }>({ verifying: false })
 
   // Rolling sessions: renew once a day while the app is used, so only a month of silence asks again.
