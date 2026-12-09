@@ -1,16 +1,23 @@
-import { Pressable, Text, View } from 'react-native'
+import { View } from 'react-native'
+import Animated, { Easing, FadeIn, ReduceMotion, ZoomIn } from 'react-native-reanimated'
 
 import { useMarket } from '@/features/market/data-access/use-market'
 import type { Candidate, Query } from '@/features/market/resolve'
 import { formatChange, formatUsd } from '@/features/scan/ui/format'
+import { useColors } from '@/features/ui/colors'
+import { Press } from '@/features/ui/press'
+import { Txt } from '@/features/ui/text'
 
-export const LABEL_WIDTH = 172
+export const LABEL_WIDTH = 176
 
 export interface Selection {
   best: Candidate
   query: Query
 }
 
+const EASE = Easing.bezier(0.23, 1, 0.32, 1)
+
+/** A specimen tag pinned to what the camera found: symbol, live price, move, and a warning if it has lookalikes. */
 export function ScanUiLabel({
   onPress,
   query,
@@ -22,40 +29,77 @@ export function ScanUiLabel({
   x: number
   y: number
 }) {
+  const colors = useColors()
   const { best, isError, isPending, lookalikes, price } = useMarket(query)
   const change = formatChange(price?.change24h)
+  const up = (price?.change24h ?? 0) >= 0
   const badge = lookalikes > 0 ? `${lookalikes} lookalikes` : query.kind === 'asset' && best ? 'Tokenized' : undefined
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      className="absolute rounded-2xl px-3 py-2 active:opacity-70"
-      disabled={!best}
-      onPress={() => best && onPress({ best, query })}
-      style={{ backgroundColor: 'rgba(0,0,0,0.8)', left: x - LABEL_WIDTH / 2, top: y, width: LABEL_WIDTH }}
+    <Animated.View
+      entering={ZoomIn.duration(180).easing(EASE).reduceMotion(ReduceMotion.System)}
+      style={{ left: x - LABEL_WIDTH / 2, position: 'absolute', top: y, width: LABEL_WIDTH }}
     >
-      <Text className="text-base font-bold text-white" numberOfLines={1}>
-        {best?.symbol ?? query.query.slice(0, 12)}
-      </Text>
-      {best ? (
-        <View className="flex-row gap-2">
-          <Text className="text-sm text-white">{formatUsd(price?.usd)}</Text>
+      <Press
+        accessibilityRole="button"
+        disabled={!best}
+        onPress={() => best && onPress({ best, query })}
+        style={{
+          backgroundColor: 'rgba(8,14,10,0.9)',
+          borderColor: 'rgba(140,195,81,0.55)',
+          borderRadius: 16,
+          borderWidth: 1,
+          gap: 2,
+          paddingBottom: 10,
+          paddingHorizontal: 12,
+          paddingTop: 14,
+        }}
+      >
+        {/* The tag's punched hole. */}
+        <View
+          style={{
+            backgroundColor: colors.lime,
+            borderColor: 'rgba(8,14,10,0.9)',
+            borderRadius: 5,
+            borderWidth: 2,
+            height: 10,
+            left: LABEL_WIDTH / 2 - 5,
+            position: 'absolute',
+            top: -5,
+            width: 10,
+          }}
+        />
+        <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Txt numberOfLines={1} style={{ color: '#EEF4E8', flexShrink: 1 }} variant="heading">
+            {best?.symbol ?? query.query.slice(0, 12)}
+          </Txt>
           {change ? (
-            <Text className="text-sm" style={{ color: price!.change24h! >= 0 ? '#4ade80' : '#f87171' }}>
+            <Txt style={{ color: up ? '#8CC351' : '#FF6B61' }} variant="mono">
               {change}
-            </Text>
+            </Txt>
           ) : null}
         </View>
-      ) : (
-        <Text className="text-sm" style={{ color: '#d4d4d4' }}>
-          {isPending ? 'Looking up…' : isError ? 'Lookup failed' : 'No market found'}
-        </Text>
-      )}
-      {badge ? (
-        <Text className="text-xs" style={{ color: '#fcd34d' }}>
-          {badge}
-        </Text>
-      ) : null}
-    </Pressable>
+        {best ? (
+          <Txt style={{ color: '#EEF4E8' }} variant="mono">
+            {formatUsd(price?.usd)}
+          </Txt>
+        ) : (
+          <Txt style={{ color: '#8A9C8F' }} variant="small">
+            {isPending ? 'Looking up…' : isError ? 'Lookup failed' : 'No market found'}
+          </Txt>
+        )}
+        {badge ? (
+          <Animated.View
+            entering={FadeIn.duration(160)}
+            style={{ alignItems: 'center', flexDirection: 'row', gap: 5, marginTop: 4 }}
+          >
+            <View style={{ backgroundColor: colors.warn, borderRadius: 3, height: 6, width: 6 }} />
+            <Txt style={{ color: '#F2B544' }} variant="caption">
+              {badge}
+            </Txt>
+          </Animated.View>
+        ) : null}
+      </Press>
+    </Animated.View>
   )
 }

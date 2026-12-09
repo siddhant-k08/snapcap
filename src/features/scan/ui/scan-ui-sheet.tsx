@@ -1,8 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useEffect, useState } from 'react'
-import { Image, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { Linking, Modal, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Svg, { Path } from 'react-native-svg'
+import Svg, { Circle, Path } from 'react-native-svg'
 
 import { formatAge, formatCompactUsd, sparklinePath, verdict, type Verdict } from '@/features/market/asset'
 import { CHECKED, useAssetDetails } from '@/features/market/data-access/use-asset-details'
@@ -13,120 +14,151 @@ import type { Ranked } from '@/features/market/rank'
 import type { Candidate } from '@/features/market/resolve'
 import { formatChange, formatUsd } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
+import { Avatar } from '@/features/ui/avatar'
+import { Button } from '@/features/ui/button'
+import { useColors } from '@/features/ui/colors'
+import { Pill } from '@/features/ui/pill'
+import { Txt } from '@/features/ui/text'
 
-const GREEN = '#16a34a'
-const RED = '#dc2626'
-const AMBER = '#d97706'
-const GREY = '#737373'
-const CHART_HEIGHT = 56
+const CHART_HEIGHT = 64
 
-const VERDICT_COLOR: Record<Verdict['label'], string> = { Lookalike: AMBER, Original: GREEN, Unverified: GREY }
+const VERDICT_ICON: Record<Verdict['label'], 'help-circle' | 'shield-checkmark' | 'warning'> = {
+  Lookalike: 'warning',
+  Original: 'shield-checkmark',
+  Unverified: 'help-circle',
+}
 
 function Sparkline({ closes }: { closes: number[] }) {
+  const colors = useColors()
   const [width, setWidth] = useState(0)
-  const color = closes[closes.length - 1] >= closes[0] ? GREEN : RED
+  const color = closes[closes.length - 1] >= closes[0] ? colors.gain : colors.loss
+  const path = width > 0 ? sparklinePath(closes, width - 8, CHART_HEIGHT - 12) : ''
+  // The path ends at the last close; mirror its maths to place the end dot.
+  const min = Math.min(...closes)
+  const max = Math.max(...closes)
+  const last = closes[closes.length - 1]
+  const endY = 6 + (CHART_HEIGHT - 12) * (1 - (max === min ? 0.5 : (last - min) / (max - min)))
 
   return (
     <View onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} style={{ height: CHART_HEIGHT }}>
       {width > 0 ? (
         <Svg height={CHART_HEIGHT} width={width}>
           <Path
-            d={sparklinePath(closes, width, CHART_HEIGHT - 4)}
+            d={path}
             fill="none"
             stroke={color}
+            strokeLinecap="round"
             strokeLinejoin="round"
-            strokeWidth={2}
-            transform="translate(0 2)"
+            strokeWidth={2.5}
+            transform="translate(4 6)"
           />
+          <Circle cx={width - 4} cy={endY} fill={color} r={4} />
         </Svg>
       ) : null}
     </View>
   )
 }
 
-function Pill({ color, label }: { color: string; label: string }) {
-  return (
-    <Text
-      className="self-start overflow-hidden rounded-full px-3 py-1 text-sm font-bold text-white"
-      style={{ backgroundColor: color }}
-    >
-      {label}
-    </Text>
-  )
-}
-
 function TokenRow({ isOriginal, name, token }: { isOriginal: boolean; name: string; token: Ranked }) {
+  const colors = useColors()
   return (
-    <View className="flex-row items-center gap-3 py-2">
-      <View
+    <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12, paddingVertical: 10 }}>
+      <Ionicons
         accessibilityLabel={token.risky ? 'Risky' : 'No red flags'}
-        style={{ backgroundColor: token.risky ? RED : GREEN, borderRadius: 5, height: 10, width: 10 }}
+        color={token.risky ? colors.loss : colors.gain}
+        name={token.risky ? 'alert-circle' : 'checkmark-circle'}
+        size={20}
       />
-      <View className="flex-1">
-        <Text className="text-base font-semibold text-neutral-900 dark:text-white" numberOfLines={1}>
+      <View style={{ flex: 1 }}>
+        <Txt numberOfLines={1} variant="label">
           {name}
-          {isOriginal ? <Text style={{ color: GREEN }}> Original</Text> : null}
-        </Text>
-        <Text className="text-sm text-neutral-500" numberOfLines={1}>
+          {isOriginal ? (
+            <Txt tone="lime" variant="label">
+              {'  Original'}
+            </Txt>
+          ) : null}
+        </Txt>
+        <Txt numberOfLines={1} tone="muted" variant="mono" style={{ fontSize: 12 }}>
           {token.address.slice(0, 4)}…{token.address.slice(-4)} · {formatAge(token.createdAt)} old
-        </Text>
+        </Txt>
       </View>
-      <Text className="text-sm text-neutral-500">{formatCompactUsd(token.liquidityUsd)}</Text>
+      <Txt tone="muted" variant="mono" style={{ fontSize: 13 }}>
+        {formatCompactUsd(token.liquidityUsd)}
+      </Txt>
     </View>
   )
 }
 
 function BuyPanel({ asset }: { asset: Candidate }) {
+  const colors = useColors()
   const buy = useBuy(asset)
   const sol = Number(BUY_LAMPORTS) / 1e9
 
   return (
-    <View className="gap-2 rounded-2xl p-4" style={{ backgroundColor: 'rgba(22,163,74,0.08)' }}>
-      <Pressable
-        accessibilityRole="button"
-        className="items-center rounded-full py-3 active:opacity-70"
-        disabled={buy.isPending}
+    <View
+      style={{
+        backgroundColor: colors.limeWash,
+        borderColor: colors.line,
+        borderRadius: 22,
+        borderWidth: 1,
+        gap: 12,
+        padding: 16,
+      }}
+    >
+      <Button
+        busy={buy.isPending}
+        label={buy.isPending ? 'Waiting for your wallet…' : `Buy ${asset.symbol} for ${sol} SOL`}
         onPress={() => buy.mutate()}
-        style={{ backgroundColor: buy.isPending ? GREY : GREEN }}
-      >
-        <Text className="text-base font-bold text-white">
-          {buy.isPending ? 'Buying…' : `Buy ${asset.symbol} with ${sol} SOL`}
-        </Text>
-      </Pressable>
+        size="lg"
+      />
       {buy.data ? (
-        <Text className="text-sm text-neutral-700 dark:text-neutral-300">
-          {`Bought ${buy.data.amount.toPrecision(4)} ${asset.symbol}. `}
-          <Text
-            accessibilityRole="link"
-            className="underline"
-            onPress={() => void Linking.openURL(`https://explorer.solana.com/tx/${buy.data.signature}?cluster=devnet`)}
-          >
-            View on Solana Explorer
-          </Text>
-        </Text>
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+          <Ionicons color={colors.mint} name="checkmark-circle" size={20} />
+          <Txt style={{ flex: 1 }} variant="small">
+            {`Bought ${buy.data.amount.toPrecision(4)} ${asset.symbol}. `}
+            <Txt
+              accessibilityRole="link"
+              onPress={() =>
+                void Linking.openURL(`https://explorer.solana.com/tx/${buy.data.signature}?cluster=devnet`)
+              }
+              tone="lime"
+              variant="small"
+            >
+              View on Solana Explorer
+            </Txt>
+          </Txt>
+        </View>
       ) : buy.error ? (
-        <Text className="text-sm" style={{ color: RED }}>
+        <Txt tone={/cancel/i.test(buy.error.message) ? 'muted' : 'loss'} variant="small">
           {/cancel/i.test(buy.error.message) ? 'Purchase cancelled.' : buy.error.message}
-        </Text>
+        </Txt>
       ) : null}
-      <Text className="text-xs text-neutral-500">Devnet mirror market: real prices, test settlement.</Text>
+      <Txt tone="muted" variant="caption">
+        Devnet mirror market: real prices, test settlement.
+      </Txt>
     </View>
   )
 }
 
 function SectionTitle({ children }: { children: string }) {
-  return <Text className="pt-4 text-lg font-bold text-neutral-900 dark:text-white">{children}</Text>
+  return (
+    <Txt style={{ paddingTop: 10 }} variant="heading">
+      {children}
+    </Txt>
+  )
 }
 
 function Link({ label, url }: { label: string; url: string }) {
   return (
-    <Text
+    <Txt
       accessibilityRole="link"
-      className="text-sm text-neutral-500 underline"
       onPress={() => void Linking.openURL(url)}
+      tone="muted"
+      variant="caption"
+      style={{ textDecorationLine: 'underline' }}
     >
       {label}
-    </Text>
+    </Txt>
   )
 }
 
@@ -148,9 +180,10 @@ export function ScanUiSheet({
     if (record) recordScan({ best, query, wallet: account?.address })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const { candidates, price } = useMarket(query)
+  const { candidates, isPending, price } = useMarket(query)
   const { chart, report } = useAssetDetails(query, candidates, best)
   const { bottom } = useSafeAreaInsets()
+  const colors = useColors()
 
   const change = formatChange(price?.change24h)
   const names = new Map((candidates ?? []).map((c: Candidate) => [c.solanaMint, `${c.symbol} · ${c.name}`]))
@@ -160,93 +193,129 @@ export function ScanUiSheet({
   const riskyChecked = ranked.filter((t) => t.risky && t.address !== report.data?.original?.address).length
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible>
-      <Pressable accessibilityLabel="Close" className="flex-1" onPress={onClose} />
-      <View className="rounded-t-3xl bg-white dark:bg-neutral-900" style={{ maxHeight: '85%' }}>
-        <ScrollView contentContainerStyle={{ gap: 8, padding: 24, paddingBottom: bottom + 24 }}>
-          <View className="flex-row items-center gap-3">
-            {best.image ? (
-              <Image source={{ uri: best.image }} style={{ borderRadius: 20, height: 40, width: 40 }} />
-            ) : null}
-            <View className="flex-1">
-              <Text className="text-2xl font-bold text-neutral-900 dark:text-white" numberOfLines={1}>
+    <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent transparent visible>
+      <Pressable
+        accessibilityLabel="Close"
+        onPress={onClose}
+        style={{ backgroundColor: 'rgba(0,0,0,0.55)', flex: 1 }}
+      />
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderColor: colors.line,
+          borderTopLeftRadius: 32,
+          borderTopRightRadius: 32,
+          borderWidth: 1,
+          maxHeight: '88%',
+        }}
+      >
+        <View style={{ alignItems: 'center', paddingTop: 10 }}>
+          <View style={{ backgroundColor: colors.faint, borderRadius: 2, height: 4, opacity: 0.6, width: 40 }} />
+        </View>
+        <ScrollView
+          contentContainerStyle={{ gap: 14, padding: 22, paddingBottom: bottom + 28 }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 14 }}>
+            <Avatar image={best.image} size={52} symbol={best.symbol} />
+            <View style={{ flex: 1 }}>
+              <Txt numberOfLines={1} variant="title">
                 {best.name}
-              </Text>
-              <Text className="text-base text-neutral-500">
+              </Txt>
+              <Txt tone="muted">
                 {best.symbol}
                 {best.issuer ? ` by ${best.issuer}` : ''}
-              </Text>
+              </Txt>
             </View>
           </View>
 
-          <View className="flex-row items-baseline gap-2">
-            <Text className="font-bold text-neutral-900 dark:text-white" style={{ fontSize: 32, lineHeight: 40 }}>
-              {formatUsd(price?.usd)}
-            </Text>
+          <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10 }}>
+            <Txt variant="monoLarge">{price?.usd === undefined && isPending ? '…' : formatUsd(price?.usd)}</Txt>
             {change ? (
-              <Text className="text-lg" style={{ color: price!.change24h! >= 0 ? GREEN : RED }}>
+              <Txt tone={price!.change24h! >= 0 ? 'gain' : 'loss'} variant="mono">
                 {change} 24h
-              </Text>
+              </Txt>
             ) : null}
           </View>
           {chart.data && chart.data.length > 1 ? (
-            <View className="gap-1">
+            <View style={{ gap: 2 }}>
               <Sparkline closes={chart.data} />
-              <Text className="text-xs text-neutral-500">7 days</Text>
+              <Txt tone="faint" variant="caption">
+                Last 7 days
+              </Txt>
             </View>
           ) : null}
           {price?.usd ? <BuyPanel asset={best} /> : null}
 
           {query.kind === 'asset' ? (
             <>
-              <Pill color={GREEN} label="Tokenized real-world asset" />
+              <Pill tone="lime">Tokenized real-world asset</Pill>
               <SectionTitle>{`${candidates?.length ?? 0} tokenized versions`}</SectionTitle>
               {(candidates ?? []).map((c) => (
-                <View className="flex-row items-center justify-between py-1" key={c.coinId ?? c.solanaMint}>
-                  <Text className="flex-1 text-base text-neutral-900 dark:text-white" numberOfLines={1}>
+                <View
+                  key={c.coinId ?? c.solanaMint}
+                  style={{
+                    alignItems: 'center',
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    paddingVertical: 4,
+                  }}
+                >
+                  <Txt numberOfLines={1} style={{ flex: 1 }} variant="label">
                     {c.symbol} · {c.issuer ?? c.name}
-                  </Text>
-                  <Text className="text-sm" style={{ color: c.solanaMint ? GREEN : GREY }}>
+                  </Txt>
+                  <Txt tone={c.solanaMint ? 'mint' : 'muted'} variant="caption">
                     {c.solanaMint ? 'On Solana' : 'Other chains'}
-                  </Text>
+                  </Txt>
                 </View>
               ))}
             </>
           ) : report.isPending ? (
-            <Text className="text-base text-neutral-500">Checking liquidity, age and holders…</Text>
+            <Txt tone="muted">Checking liquidity, age and holders…</Txt>
           ) : own ? (
             <>
-              <Pill color={VERDICT_COLOR[own.label]} label={own.label} />
+              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+                <Ionicons
+                  color={
+                    own.label === 'Original' ? colors.gain : own.label === 'Lookalike' ? colors.warn : colors.muted
+                  }
+                  name={VERDICT_ICON[own.label]}
+                  size={26}
+                />
+                <Txt variant="heading">{own.label}</Txt>
+              </View>
               {own.reasons.length ? (
-                <Text className="text-base" style={{ color: RED }}>
+                <Txt tone="loss" variant="small">
                   {own.reasons.join(' · ')}
-                </Text>
+                </Txt>
               ) : null}
               {lookalikes > 0 ? (
                 <>
                   <SectionTitle>{`${lookalikes} lookalikes`}</SectionTitle>
-                  <Text className="text-sm text-neutral-500">
+                  <Txt tone="muted" variant="small">
                     {`Top ${ranked.length} checked by liquidity, age, holders and GeckoTerminal score. ${riskyChecked} look risky.`}
-                  </Text>
-                  {ranked.slice(0, CHECKED).map((token) => (
-                    <TokenRow
-                      isOriginal={token.address === report.data?.original?.address}
-                      key={token.address}
-                      name={names.get(token.address) ?? token.address}
-                      token={token}
-                    />
-                  ))}
+                  </Txt>
+                  <View>
+                    {ranked.slice(0, CHECKED).map((token) => (
+                      <TokenRow
+                        isOriginal={token.address === report.data?.original?.address}
+                        key={token.address}
+                        name={names.get(token.address) ?? token.address}
+                        token={token}
+                      />
+                    ))}
+                  </View>
                 </>
               ) : null}
             </>
           ) : null}
 
           {best.solanaMint ? (
-            <Text className="pt-2 text-xs text-neutral-500" selectable>
+            <Txt selectable style={{ paddingTop: 6 }} tone="faint" variant="mono">
               {best.solanaMint}
-            </Text>
+            </Txt>
           ) : null}
-          <View className="gap-1 pt-2">
+          <View style={{ gap: 4, paddingTop: 4 }}>
             <Link label="Data provided by CoinGecko" url="https://www.coingecko.com" />
             {best.solanaMint ? (
               <Link label="On-chain data provided by GeckoTerminal" url="https://www.geckoterminal.com" />

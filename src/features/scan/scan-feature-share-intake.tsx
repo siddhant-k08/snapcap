@@ -1,13 +1,16 @@
 import { useMutation } from '@tanstack/react-query'
 import { useShareIntentContext } from 'expo-share-intent'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native'
+import { ActivityIndicator, Modal, View } from 'react-native'
 
 import { cgGet } from '@/features/market/data-access/cg-get'
 import { resolve } from '@/features/market/resolve'
 import { recognize } from '@/features/scan/data-access/recognize'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
+import { Button } from '@/features/ui/button'
+import { useColors } from '@/features/ui/colors'
+import { Txt } from '@/features/ui/text'
 
 async function selectionFromImage(uri: string): Promise<Selection> {
   const query = await recognize(uri)
@@ -23,6 +26,7 @@ export function ScanFeatureShareIntake() {
   const [selection, setSelection] = useState<Selection>()
   const intake = useMutation({ mutationFn: selectionFromImage, onSuccess: setSelection })
   const { mutate, reset } = intake
+  const colors = useColors()
 
   useEffect(() => {
     if (!hasShareIntent) return
@@ -35,26 +39,37 @@ export function ScanFeatureShareIntake() {
   if (intake.isIdle || intake.isSuccess) return null
 
   return (
-    <Modal animationType="fade" onRequestClose={reset} transparent visible>
-      <View className="flex-1 items-center justify-center px-8" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
-        <View className="w-full items-center gap-4 rounded-3xl bg-white p-6 dark:bg-neutral-900">
+    <Modal animationType="fade" onRequestClose={reset} statusBarTranslucent transparent visible>
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: 'rgba(0,0,0,0.6)',
+          flex: 1,
+          justifyContent: 'center',
+          paddingHorizontal: 28,
+        }}
+      >
+        <View
+          style={{
+            alignItems: 'center',
+            backgroundColor: colors.surface,
+            borderColor: colors.line,
+            borderRadius: 28,
+            borderWidth: 1,
+            gap: 16,
+            padding: 24,
+            width: '100%',
+          }}
+        >
           {intake.isPending ? (
             <>
-              <ActivityIndicator />
-              <Text className="text-center text-base text-neutral-900 dark:text-white">
-                Looking for markets in your screenshot…
-              </Text>
+              <ActivityIndicator color={colors.lime} />
+              <Txt style={{ textAlign: 'center' }}>Looking for markets in your screenshot…</Txt>
             </>
           ) : (
             <>
-              <Text className="text-center text-base text-neutral-900 dark:text-white">
-                {intake.error?.message ?? 'Could not read the shared image.'}
-              </Text>
-              <Pressable accessibilityRole="button" className="px-4 py-2 active:opacity-60" onPress={reset}>
-                <Text className="text-base font-bold" style={{ color: '#16a34a' }}>
-                  Close
-                </Text>
-              </Pressable>
+              <Txt style={{ textAlign: 'center' }}>{intake.error?.message ?? 'Could not read the shared image.'}</Txt>
+              <Button label="Close" onPress={reset} variant="secondary" />
             </>
           )}
         </View>
