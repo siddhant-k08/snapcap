@@ -1,0 +1,21 @@
+# Free Supabase projects pause after a week without database activity. This reads one row a day so the
+# hosted backend stays up through judging. The key is the publishable one already shipped in the app.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one spot
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' \
+            'https://cmrxdpzztqbknnikohmw.supabase.co/rest/v1/scans?select=id&limit=1' \
+            -H 'apikey: sb_publishable_gCJ4bQs3ouYUH0vJjbJ4aA_33sgzhmk')
+          echo "Supabase answered $status"
+          test "$status" = 200

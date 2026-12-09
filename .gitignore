@@ -49,3 +49,4 @@ supabase/.branches/
 
 # built by npm run build:faucet
 *.bundle.js
+.idea/
