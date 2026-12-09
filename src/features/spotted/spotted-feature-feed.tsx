@@ -8,6 +8,7 @@ import { timeAgo } from '@/features/market/portfolio'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
 import { useSeekerProfiles } from '@/features/seeker/use-seeker'
+import { SessionUiPrompt } from '@/features/session/session-ui-prompt'
 import { type SeekerProfile, whoLabel } from '@/features/seeker/who'
 import { Avatar } from '@/features/ui/avatar'
 import { useColors } from '@/features/ui/colors'
@@ -106,6 +107,9 @@ export function SpottedFeatureFeed() {
               </Pill>
             </View>
             <Txt tone="muted">What people are scanning right now.</Txt>
+            <View style={{ paddingTop: 10 }}>
+              <SessionUiPrompt />
+            </View>
           </View>
         }
         refreshControl={

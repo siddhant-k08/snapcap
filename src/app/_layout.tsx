@@ -14,6 +14,7 @@ import { useEffect } from 'react'
 
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { ScanFeatureShareIntake } from '@/features/scan/scan-feature-share-intake'
+import { SessionKeeper } from '@/features/session/session-keeper'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiDock } from '@/features/shell/ui/shell-ui-dock'
 
@@ -42,6 +43,7 @@ export default function Layout() {
       <AppProviders>
         <AppTabs />
         <ScanFeatureShareIntake />
+        <SessionKeeper />
       </AppProviders>
     </ShareIntentProvider>
   )

@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { rest } from '@/features/market/data-access/supabase-rest'
+import { postSpots } from '@/features/session/session-api'
 import { scanRow, type ScanRow } from '@/features/market/portfolio'
 import type { Candidate, Query } from '@/features/market/resolve'
 
 export interface Scan extends ScanRow {
   created_at: string
   id: number
+  /** Posted by a wallet that proved it signed in. Older spots are not. */
+  verified: boolean
 }
 
 const FEED = ['spotted']
@@ -21,7 +24,10 @@ export function useSpotted() {
   })
 }
 
-/** Adds a scan to the public feed. Failures are ignored: the feed is a bonus, not part of scanning. */
+/**
+ * Adds a scan to the public feed as the signed-in wallet. Without a session it waits on the phone and posts once the
+ * wallet is verified. Failures are ignored: the feed is a bonus, not part of scanning.
+ */
 export function useRecordScan() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -30,12 +36,10 @@ export function useRecordScan() {
       const key = `${scan.wallet}|${scan.query.kind}|${scan.query.query}`
       const now = Date.now()
       if (now - (recentScans.get(key) ?? 0) < REPEAT_MS) return
+      if (!scan.wallet) return
       recentScans.set(key, now)
-      await rest<void>('scans', {
-        body: JSON.stringify(scanRow(scan)),
-        headers: { prefer: 'return=minimal' },
-        method: 'POST',
-      })
+      const { wallet, ...row } = scanRow(scan)
+      await postSpots(wallet!, { ...row, at: new Date(now).toISOString() })
     },
     onError: (error) => console.warn('Could not record scan', error),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: FEED }),

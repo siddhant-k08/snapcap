@@ -11,7 +11,7 @@ import { Pill } from '@/features/ui/pill'
 import { Reveal } from '@/features/ui/reveal'
 import { Txt } from '@/features/ui/text'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
-import { createSignInSession } from '@/features/wallet/util/create-sign-in-session'
+import { signInAndVerify } from '@/features/session/session-api'
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 
@@ -27,20 +27,12 @@ const STEPS: { body: string; icon: IconName; title: string }[] = [
 
 // Connects and proves ownership of the wallet in a single approval.
 export function WalletFeatureOnboarding({ wallet }: { wallet: ReturnType<typeof useMobileWallet> }) {
-  const { chain, identity, signIn } = wallet
+  const { signIn } = wallet
   const colors = useColors()
 
+  // One approval connects the wallet and verifies it, so spots post as this wallet from the start.
   async function handleSignIn() {
-    const { issuedAt, nonce } = createSignInSession()
-
-    await signIn({
-      chainId: chain,
-      domain: 'snapcap',
-      issuedAt: issuedAt.toISOString(),
-      nonce,
-      statement: 'Sign in to Snapcap. Devnet only, no real funds.',
-      uri: identity.uri,
-    })
+    await signInAndVerify(signIn)
   }
 
   return (
