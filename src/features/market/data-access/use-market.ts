@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { cgGet } from '@/features/market/data-access/cg-get'
+import { finite } from '@/features/scan/ui/format'
 import { type Candidate, type Query, resolve } from '@/features/market/resolve'
 
 export interface Price {
@@ -14,7 +15,7 @@ export async function getPrice({ coinId, solanaMint }: Pick<Candidate, 'coinId' 
       string,
       { usd?: number; usd_24h_change?: number }
     >
-    return { change24h: result[coinId]?.usd_24h_change, usd: result[coinId]?.usd }
+    return { change24h: finite(result[coinId]?.usd_24h_change), usd: finite(result[coinId]?.usd) }
   }
   const { data } = (await cgGet(`/onchain/networks/solana/tokens/${solanaMint}`)) as {
     data: { attributes: { price_usd?: string | null } }

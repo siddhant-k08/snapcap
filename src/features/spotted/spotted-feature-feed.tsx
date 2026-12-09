@@ -92,9 +92,9 @@ function ScanRow({
         </Txt>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
-        {quote?.change24h !== undefined ? (
-          <Txt tone={quote.change24h >= 0 ? 'gain' : 'loss'} style={{ fontSize: 13 }} variant="mono">
-            {formatChange(quote.change24h)}
+        {formatChange(quote?.change24h) ? (
+          <Txt tone={(quote?.change24h ?? 0) >= 0 ? 'gain' : 'loss'} style={{ fontSize: 13 }} variant="mono">
+            {formatChange(quote?.change24h)}
           </Txt>
         ) : null}
         {profile?.sgt ? (

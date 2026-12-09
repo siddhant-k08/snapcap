@@ -35,7 +35,10 @@ test('decodes base64url without padding, as the MWA sign-in fallback returns it'
 
 test('decodes an unpadded base64url signature to its 64 bytes', () => {
   const signature = Uint8Array.from({ length: 64 }, (_, i) => (i * 37 + 251) % 256)
-  const urlSafe = btoa(String.fromCharCode(...signature)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const urlSafe = btoa(String.fromCharCode(...signature))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
   assert.equal(urlSafe.length, 86)
   assert.deepEqual(walletBytes(encode(urlSafe)), signature)
 })

@@ -2,6 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 
 import { cgGet } from '@/features/market/data-access/cg-get'
 import { getPrice, type Price } from '@/features/market/data-access/use-market'
+import { finite } from '@/features/scan/ui/format'
 import { quoteTargets, spotKey } from '@/features/spotted/feed'
 
 /** Live price and 24h move for every token in a list of spots: one batched call, plus a few on-chain lookups. */
@@ -15,7 +16,10 @@ export function useFeedQuotes(spots: { coin_id: string | null; solana_mint: stri
         `/simple/price?ids=${coinIds.join(',')}&vs_currencies=usd&include_24hr_change=true`,
       )) as Record<string, { usd?: number; usd_24h_change?: number }>
       return Object.fromEntries(
-        coinIds.map((id): [string, Price] => [id, { change24h: result[id]?.usd_24h_change, usd: result[id]?.usd }]),
+        coinIds.map((id): [string, Price] => [
+          id,
+          { change24h: finite(result[id]?.usd_24h_change), usd: finite(result[id]?.usd) },
+        ]),
       )
     },
     queryKey: ['feed-quotes', coinIds],

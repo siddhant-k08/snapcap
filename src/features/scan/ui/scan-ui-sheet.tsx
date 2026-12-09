@@ -429,7 +429,7 @@ export function ScanUiSheet({
             <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10 }}>
               <Txt variant="monoLarge">{price?.usd === undefined && isPending ? '…' : formatUsd(price?.usd)}</Txt>
               {change ? (
-                <Txt tone={price!.change24h! >= 0 ? 'gain' : 'loss'} variant="mono">
+                <Txt tone={(price?.change24h ?? 0) >= 0 ? 'gain' : 'loss'} variant="mono">
                   {change} 24h
                 </Txt>
               ) : null}
