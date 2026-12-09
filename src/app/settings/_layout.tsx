@@ -1,46 +1,17 @@
 import { Stack } from 'expo-router/stack'
 
-import { useTheme } from '@/features/shell/data-access/use-theme'
-import { ShellUiHeaderTitle } from '@/features/shell/ui/shell-ui-page-header'
+import { useColors } from '@/features/ui/colors'
 
 export default function SettingsLayout() {
-  const { foregroundColor, navigationHeaderOptions, tintColor } = useTheme()
-
+  const colors = useColors()
   return (
     <Stack
       screenOptions={{
+        animation: 'slide_from_right',
+        contentStyle: { backgroundColor: colors.bg },
         gestureEnabled: true,
-        ...navigationHeaderOptions,
+        headerShown: false,
       }}
-    >
-      <Stack.Screen
-        name="index"
-        options={{
-          headerTitle: () => (
-            <ShellUiHeaderTitle
-              foregroundColor={foregroundColor}
-              icon="settings-outline"
-              tintColor={tintColor}
-              title="Settings"
-            />
-          ),
-          title: 'Settings',
-        }}
-      />
-      <Stack.Screen
-        name="cluster"
-        options={{
-          headerTitle: () => (
-            <ShellUiHeaderTitle
-              foregroundColor={foregroundColor}
-              icon="server-outline"
-              tintColor={tintColor}
-              title="Cluster"
-            />
-          ),
-          title: 'Cluster',
-        }}
-      />
-    </Stack>
+    />
   )
 }

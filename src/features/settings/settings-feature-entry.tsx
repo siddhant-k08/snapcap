@@ -1,37 +1,86 @@
-import Constants from 'expo-constants'
 import Ionicons from '@expo/vector-icons/Ionicons'
+import Constants from 'expo-constants'
 import { Link } from 'expo-router'
-import { Card } from 'heroui-native/card'
-import { Pressable, Text, View } from 'react-native'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { Linking, View } from 'react-native'
 
-import { useTheme } from '@/features/shell/data-access/use-theme'
-import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { AppClusterSwitcher } from '@/features/core/ui/app-cluster-switcher'
 import { ShellUiThemeSwitcher } from '@/features/shell/ui/shell-ui-theme-switcher'
+import { useColors } from '@/features/ui/colors'
+import { Header } from '@/features/ui/header'
+import { Press } from '@/features/ui/press'
+import { Screen } from '@/features/ui/screen'
+import { Txt } from '@/features/ui/text'
 import packageJson from '../../../package.json'
 
+function Section({ children, title }: { children: React.ReactNode; title: string }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <Txt tone="muted" variant="label">
+        {title}
+      </Txt>
+      {children}
+    </View>
+  )
+}
+
 export function SettingsFeatureEntry() {
-  const { tintColor } = useTheme()
+  const colors = useColors()
+  const { account, disconnect } = useMobileWallet()
   const appName = Constants.expoConfig?.name ?? 'Snapcap'
-  const appVersion = packageJson.version
 
   return (
-    <ShellUiPage contentClassName="flex-1 justify-between gap-0">
-      <View className="gap-6">
+    <Screen>
+      <Header title="Settings" />
+      <Section title="Network">
+        <AppClusterSwitcher />
         <Link asChild href="/settings/cluster">
-          <Pressable accessibilityRole="button">
-            <Card className="gap-2 p-5">
-              <View className="flex-row items-center gap-2">
-                <Ionicons color={tintColor} name="server-outline" size={22} />
-                <Card.Title className="flex-1 text-xl font-bold">Cluster</Card.Title>
-                <Ionicons color={tintColor} name="chevron-forward" size={18} />
-              </View>
-              <Card.Description className="leading-relaxed">RPC and wallet authorization target.</Card.Description>
-            </Card>
-          </Pressable>
+          <Press accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+            <Txt tone="lime" variant="label">
+              Edit RPC endpoints
+            </Txt>
+          </Press>
         </Link>
+      </Section>
+      <Section title="Appearance">
         <ShellUiThemeSwitcher />
-      </View>
-      <Text className="w-full py-3 text-center text-muted">{`${appName} v${appVersion}`}</Text>
-    </ShellUiPage>
+      </Section>
+      {account ? (
+        <Section title="Wallet">
+          <Press
+            accessibilityRole="button"
+            onPress={() => void disconnect()}
+            style={{
+              alignItems: 'center',
+              borderColor: colors.line,
+              borderRadius: 18,
+              borderWidth: 1,
+              flexDirection: 'row',
+              gap: 12,
+              padding: 14,
+            }}
+          >
+            <Ionicons color={colors.loss} name="power" size={20} />
+            <Txt tone="loss" variant="label">
+              Disconnect wallet
+            </Txt>
+          </Press>
+        </Section>
+      ) : null}
+      <Section title="About">
+        <Txt tone="muted" variant="small">
+          Market data from{' '}
+          <Txt onPress={() => void Linking.openURL('https://www.coingecko.com')} tone="lime" variant="small">
+            CoinGecko
+          </Txt>
+          , on-chain data from{' '}
+          <Txt onPress={() => void Linking.openURL('https://www.geckoterminal.com')} tone="lime" variant="small">
+            GeckoTerminal
+          </Txt>
+          . Trades settle on Solana devnet with test SOL.
+        </Txt>
+        <Txt tone="faint" variant="caption">{`${appName} v${packageJson.version}`}</Txt>
+      </Section>
+    </Screen>
   )
 }
