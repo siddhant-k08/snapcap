@@ -15,7 +15,9 @@ import { scheduleOnRN } from 'react-native-worklets'
 import type { Query } from '@/features/market/resolve'
 import { recognize } from '@/features/scan/data-access/recognize'
 import { detect, type Label, type Size, type TextLine, toBox, track } from '@/features/scan/labels'
-import { LABEL_WIDTH, ScanUiLabel, type Selection } from '@/features/scan/ui/scan-ui-label'
+import { addToTray, type TrayItem } from '@/features/scan/tray'
+import { LABEL_HEIGHT, ScanUiLabel, type Selection, tokenKey } from '@/features/scan/ui/scan-ui-label'
+import { ScanUiResolver, ScanUiTray } from '@/features/scan/ui/scan-ui-tray'
 import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
 import { ScanUiViewfinder } from '@/features/scan/ui/scan-ui-viewfinder'
 import { DOCK_HEIGHT } from '@/features/ui/screen'
@@ -45,6 +47,12 @@ export function ScanFeatureCamera() {
   const [selection, setSelection] = useState<Selection>()
   const [snapped, setSnapped] = useState<Query>()
   const [status, setStatus] = useState<string>()
+  const [tray, setTray] = useState<TrayItem[]>([])
+  const [viewHeight, setViewHeight] = useState(0)
+  const catchFind = useCallback(
+    ({ best, query }: Selection) => setTray((current) => addToTray(current, { query, token: tokenKey(best) })),
+    [],
+  )
   const [busy, setBusy] = useState(false)
 
   const onText = useCallback((lines: OcrLine[], image: Size) => {
@@ -159,6 +167,7 @@ export function ScanFeatureCamera() {
     <View
       onLayout={({ nativeEvent }) => {
         view.current = nativeEvent.layout
+        setViewHeight(nativeEvent.layout.height)
       }}
       style={{ backgroundColor: '#000', flex: 1 }}
     >
@@ -170,7 +179,16 @@ export function ScanFeatureCamera() {
       />
       <ScanUiViewfinder />
       {labels.map((label) => (
-        <ScanUiLabel key={label.key} onPress={setSelection} query={label.query} x={label.x} y={label.y} />
+        <ScanUiLabel
+          key={label.key}
+          // Clear of the dock, the hint and the tray (about 86 tall once it has finds).
+          maxTop={viewHeight - DOCK_HEIGHT - LABEL_HEIGHT - (tray.length ? 110 : 60)}
+          onPress={setSelection}
+          onResolved={catchFind}
+          query={label.query}
+          x={label.x}
+          y={label.y}
+        />
       ))}
 
       <View
@@ -206,11 +224,21 @@ export function ScanFeatureCamera() {
         style={{ alignItems: 'center', bottom: DOCK_HEIGHT + 14, gap: 14, left: 0, position: 'absolute', right: 0 }}
       >
         {snapped ? (
-          <View style={{ height: 84, width: LABEL_WIDTH }}>
-            <ScanUiLabel onPress={setSelection} query={snapped} x={LABEL_WIDTH / 2} y={0} />
-          </View>
+          // A snap is a deliberate ask, so its answer opens straight away and joins the tray.
+          <ScanUiResolver
+            onMissing={() => {
+              setStatus(`No market found for ${snapped.query}.`)
+              setSnapped(undefined)
+            }}
+            onResolved={(found) => {
+              catchFind(found)
+              setSelection(found)
+              setSnapped(undefined)
+            }}
+            query={snapped}
+          />
         ) : null}
-        {busy ? (
+        {busy || snapped ? (
           <View style={[glass, { alignItems: 'center', flexDirection: 'row', gap: 8 }]}>
             <ActivityIndicator color="#8CC351" size="small" />
             <Txt style={{ color: '#EEF4E8' }} variant="small">
@@ -224,11 +252,12 @@ export function ScanFeatureCamera() {
           >
             {status}
           </Txt>
-        ) : labels.length === 0 && !snapped ? (
+        ) : labels.length === 0 && !snapped && tray.length === 0 ? (
           <Txt style={[glass, { color: '#C9D6CC', overflow: 'hidden', textAlign: 'center' }]} variant="small">
             Point at a ticker, name or address. Tap the shutter for anything else.
           </Txt>
         ) : null}
+        <ScanUiTray items={tray} onPress={setSelection} />
       </View>
 
       {selection ? <ScanUiSheet onClose={() => setSelection(undefined)} selection={selection} /> : null}

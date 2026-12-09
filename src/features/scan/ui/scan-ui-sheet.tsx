@@ -14,7 +14,7 @@ import { useMarket } from '@/features/market/data-access/use-market'
 import { useRecordScan } from '@/features/market/data-access/use-spotted'
 import { type Ranked, trustFactors } from '@/features/market/rank'
 import type { Candidate } from '@/features/market/resolve'
-import { formatChange, formatUsd } from '@/features/scan/ui/format'
+import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { Avatar } from '@/features/ui/avatar'
 import { Button } from '@/features/ui/button'
@@ -394,7 +394,7 @@ export function ScanUiSheet({
                 <Txt variant="heading">{own.label}</Txt>
                 {lookalikes > 0 ? (
                   <Txt style={{ flex: 1 }} tone="muted" variant="small">
-                    {`${lookalikes} lookalikes, ${riskyChecked} risky`}
+                    {`${plural(lookalikes, 'lookalike')}, ${riskyChecked} risky`}
                   </Txt>
                 ) : null}
               </View>
@@ -417,7 +417,9 @@ export function ScanUiSheet({
                 onPress={() => setShowLookalikes((open) => !open)}
                 style={{ alignItems: 'center', flexDirection: 'row', gap: 8, paddingVertical: 8 }}
               >
-                <Txt style={{ flex: 1 }} variant="heading">{`${lookalikes} lookalikes`}</Txt>
+                <Txt style={{ flex: 1 }} variant="heading">
+                  {plural(lookalikes, 'lookalike')}
+                </Txt>
                 <Ionicons color={colors.muted} name={showLookalikes ? 'chevron-up' : 'chevron-down'} size={20} />
               </Press>
               {showLookalikes ? (

@@ -1,9 +1,10 @@
+import { useEffect } from 'react'
 import { View } from 'react-native'
-import Animated, { Easing, FadeIn, ReduceMotion, ZoomIn } from 'react-native-reanimated'
+import Animated, { Easing, ReduceMotion, ZoomIn } from 'react-native-reanimated'
 
 import { useMarket } from '@/features/market/data-access/use-market'
 import type { Candidate, Query } from '@/features/market/resolve'
-import { formatChange, formatUsd } from '@/features/scan/ui/format'
+import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import { useColors } from '@/features/ui/colors'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
@@ -18,13 +19,25 @@ export interface Selection {
 const EASE = Easing.bezier(0.23, 1, 0.32, 1)
 
 /** A specimen tag pinned to what the camera found: symbol, live price, move, and a warning if it has lookalikes. */
+/** The token a find resolved to, as one key: a ticker and a name for the same coin share it. */
+export const tokenKey = (best: Candidate) => best.coinId ?? best.solanaMint ?? best.symbol
+
+/** About how tall a tag is with its lookalike line, used to keep it clear of the controls below. */
+export const LABEL_HEIGHT = 96
+
 export function ScanUiLabel({
+  maxTop,
   onPress,
+  onResolved,
   query,
   x,
   y,
 }: {
+  /** Lowest the tag may sit, so text near the bottom does not push it under the tray and dock. */
+  maxTop?: number
   onPress: (selection: Selection) => void
+  /** Called once the tag knows its token, so the scanner can keep it in the catch tray. */
+  onResolved?: (selection: Selection) => void
   query: Query
   x: number
   y: number
@@ -33,12 +46,24 @@ export function ScanUiLabel({
   const { best, isError, isPending, lookalikes, price } = useMarket(query)
   const change = formatChange(price?.change24h)
   const up = (price?.change24h ?? 0) >= 0
-  const badge = lookalikes > 0 ? `${lookalikes} lookalikes` : query.kind === 'asset' && best ? 'Tokenized' : undefined
+  const resolvedKey = best ? tokenKey(best) : undefined
+  useEffect(() => {
+    if (best) onResolved?.({ best, query })
+    // Once per token, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolvedKey])
+  const badge =
+    lookalikes > 0 ? plural(lookalikes, 'lookalike') : query.kind === 'asset' && best ? 'Tokenized' : undefined
 
   return (
     <Animated.View
       entering={ZoomIn.duration(180).easing(EASE).reduceMotion(ReduceMotion.System)}
-      style={{ left: x - LABEL_WIDTH / 2, position: 'absolute', top: y, width: LABEL_WIDTH }}
+      style={{
+        left: x - LABEL_WIDTH / 2,
+        position: 'absolute',
+        top: maxTop === undefined ? y + 10 : Math.min(y + 10, maxTop),
+        width: LABEL_WIDTH,
+      }}
     >
       <Press
         accessibilityRole="button"
@@ -89,15 +114,12 @@ export function ScanUiLabel({
           </Txt>
         )}
         {badge ? (
-          <Animated.View
-            entering={FadeIn.duration(160)}
-            style={{ alignItems: 'center', flexDirection: 'row', gap: 5, marginTop: 4 }}
-          >
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 5, marginTop: 4 }}>
             <View style={{ backgroundColor: colors.warn, borderRadius: 3, height: 6, width: 6 }} />
             <Txt style={{ color: '#F2B544' }} variant="caption">
               {badge}
             </Txt>
-          </Animated.View>
+          </View>
         ) : null}
       </Press>
     </Animated.View>
