@@ -78,3 +78,23 @@ export function timeAgo(at: string, now = Date.now()) {
   if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h ago`
   return `${Math.floor(minutes / (24 * 60))}d ago`
 }
+
+/** How much a value moved today, given today's percentage change: 125 after +25% moved by 25. */
+export function dayChangeUsd(usd: number, change24h: number | undefined) {
+  return change24h === undefined ? 0 : usd - usd / (1 + change24h / 100)
+}
+
+interface Priced {
+  change24h?: number
+  usd?: number
+}
+
+/** The wallet hero: SOL at its live price plus every find, and how much that total moved today. */
+export function walletTotal({ finds, lamports, sol }: { finds: Priced[]; lamports: bigint; sol: Priced | undefined }) {
+  const solUsd = sol?.usd === undefined ? undefined : (Number(lamports) / 1e9) * sol.usd
+  const findsUsd = finds.reduce((sum, find) => sum + (find.usd ?? 0), 0)
+  const dayChange =
+    finds.reduce((sum, find) => sum + dayChangeUsd(find.usd ?? 0, find.change24h), 0) +
+    dayChangeUsd(solUsd ?? 0, sol?.change24h)
+  return { dayChangeUsd: dayChange, findsUsd, solUsd, usd: (solUsd ?? 0) + findsUsd }
+}

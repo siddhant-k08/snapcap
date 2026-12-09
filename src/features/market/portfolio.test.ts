@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { holdingsFrom, type MirrorMint, scanRow, timeAgo, totalUsd } from './portfolio.ts'
+import { dayChangeUsd, holdingsFrom, type MirrorMint, scanRow, timeAgo, totalUsd, walletTotal } from './portfolio.ts'
 
 const WIF_MIRROR: MirrorMint = {
   coin_id: 'dogwifcoin',
@@ -69,4 +69,32 @@ test('says how long ago something happened', () => {
   assert.equal(timeAgo('2026-12-09T11:45:00Z', now), '15m ago')
   assert.equal(timeAgo('2026-12-09T09:00:00Z', now), '3h ago')
   assert.equal(timeAgo('2026-12-07T12:00:00Z', now), '2d ago')
+})
+
+test('a value that rose 25% today was worth 80% of it yesterday', () => {
+  assert.ok(Math.abs(dayChangeUsd(125, 25) - 25) < 1e-9)
+  assert.ok(Math.abs(dayChangeUsd(90, -10) - -10) < 1e-9)
+  assert.equal(dayChangeUsd(50, undefined), 0)
+})
+
+test('totals the wallet: SOL at its price plus every find, with the day move', () => {
+  const total = walletTotal({
+    finds: [
+      { change24h: 25, usd: 125 },
+      { change24h: undefined, usd: 10 },
+    ],
+    lamports: 2_000_000_000n,
+    sol: { change24h: -10, usd: 45 },
+  })
+  assert.equal(total.solUsd, 90)
+  assert.equal(total.findsUsd, 135)
+  assert.equal(total.usd, 225)
+  // +25 from the first find, -10 from SOL, nothing known for the second find.
+  assert.ok(Math.abs(total.dayChangeUsd - 15) < 1e-9)
+})
+
+test('counts SOL as unpriced rather than zero when its price is missing', () => {
+  const total = walletTotal({ finds: [], lamports: 1_000_000_000n, sol: undefined })
+  assert.equal(total.solUsd, undefined)
+  assert.equal(total.usd, 0)
 })
