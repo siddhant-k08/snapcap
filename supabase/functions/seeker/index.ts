@@ -1,5 +1,5 @@
 import { type Deps, handle, type Profile } from './handler.ts'
-import { createLookup } from './chain.bundle.js'
+import { createChain } from './chain.bundle.js'
 
 declare const Deno: {
   env: { get: (name: string) => string | undefined }
@@ -17,9 +17,7 @@ const table = `${env('SUPABASE_URL')}/rest/v1/seeker_cache`
 const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')
 const dbHeaders = { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' }
 // A paid mainnet RPC can be set as a secret; the public endpoint is enough at demo scale, with the cache in front.
-const lookup: Deps['lookup'] = createLookup(
-  Deno.env.get('SOLANA_MAINNET_RPC_URL') ?? 'https://api.mainnet-beta.solana.com',
-)
+const { lookup, resolve } = createChain(Deno.env.get('SOLANA_MAINNET_RPC_URL') ?? 'https://api.mainnet-beta.solana.com')
 
 const deps: Deps = {
   cache: {
@@ -43,6 +41,7 @@ const deps: Deps = {
     },
   },
   lookup,
+  resolve,
 }
 
 Deno.serve((request) => handle(request, deps))

@@ -12,6 +12,8 @@ export interface Deps {
     set: (wallet: string, profile: Profile) => Promise<void>
   }
   lookup: (wallet: string) => Promise<Profile>
+  /** A .skr name's owner, or null when it is not registered. Throws when the RPC fails. */
+  resolve: (name: string) => Promise<string | null>
 }
 
 export const MAX_WALLETS = 50
@@ -23,6 +25,19 @@ function json(body: object, status = 200) {
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' }, status })
 }
 
+const LABEL = /^[a-z0-9-]{1,63}$/
+
+/** "Alice", "@alice" and "alice.skr" all mean alice.skr. Anything else is not a name. */
+function normalizeName(value: unknown) {
+  if (typeof value !== 'string') return undefined
+  const label = value
+    .trim()
+    .replace(/^@/, '')
+    .toLowerCase()
+    .replace(/\.skr$/, '')
+  return LABEL.test(label) ? `${label}.skr` : undefined
+}
+
 /**
  * Display data only (a badge and a name beside a scan). It proves nothing about the caller, so it never gates
  * anything: any entitlement would need Sign-in-with-Solana and a server-side check instead.
@@ -31,6 +46,20 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405)
 
   const body = await request.json().catch(() => null)
+
+  // Search: a name to its owner. Never cached, since .skr names move and the result may be used to find a payee.
+  if (body && 'name' in body) {
+    const name = normalizeName(body.name)
+    if (!name) return json({ error: 'invalid name' }, 400)
+    try {
+      const address = await deps.resolve(name)
+      return address ? json({ address, name }) : json({ error: 'not registered' }, 404)
+    } catch (error) {
+      console.error('seeker resolve failed', name, error)
+      return json({ error: 'could not look up that name' }, 503)
+    }
+  }
+
   const input: unknown = body?.wallets
   if (
     !Array.isArray(input) ||

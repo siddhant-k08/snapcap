@@ -1,3 +1,4 @@
-import type { Profile } from './handler.ts'
-
-export function createLookup(rpcUrl: string): (wallet: string) => Promise<Profile>
+export function createChain(rpcUrl: string): {
+  lookup: (wallet: string) => Promise<import('./handler.ts').Profile>
+  resolve: (name: string) => Promise<string | null>
+}
