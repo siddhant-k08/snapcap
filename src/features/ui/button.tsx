@@ -7,6 +7,7 @@ import { Txt } from '@/features/ui/text'
 
 export function Button({
   busy,
+  compact,
   disabled,
   icon,
   label,
@@ -15,6 +16,8 @@ export function Button({
   variant = 'primary',
 }: {
   busy?: boolean
+  /** Smaller, for a button beside other content in a row. */
+  compact?: boolean
   disabled?: boolean
   icon?: ReactNode
   label: string
@@ -25,7 +28,7 @@ export function Button({
   const colors = useColors()
   const fill = variant === 'primary' ? colors.lime : variant === 'secondary' ? colors.raised : 'transparent'
   const tone = variant === 'primary' ? 'onLime' : variant === 'ghost' ? 'muted' : 'ink'
-  const height = size === 'lg' ? 58 : 46
+  const height = size === 'lg' ? 58 : compact ? 40 : 46
 
   return (
     <Press
@@ -42,12 +45,12 @@ export function Button({
         height,
         justifyContent: 'center',
         opacity: disabled ? 0.45 : 1,
-        paddingHorizontal: 24,
+        paddingHorizontal: compact ? 14 : 24,
       }}
     >
       {busy ? <ActivityIndicator color={variant === 'primary' ? colors.onLime : colors.ink} size="small" /> : icon}
       <View>
-        <Txt style={{ fontSize: size === 'lg' ? 17 : 15 }} tone={tone} variant="label">
+        <Txt numberOfLines={1} style={{ fontSize: size === 'lg' ? 17 : 15 }} tone={tone} variant="label">
           {label}
         </Txt>
       </View>
