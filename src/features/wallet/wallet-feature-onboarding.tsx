@@ -111,6 +111,9 @@ export function WalletFeatureOnboarding({ wallet }: { wallet: ReturnType<typeof 
           <Txt style={{ textAlign: 'center' }} tone="muted" variant="caption">
             Works with Seeker, Phantom, Solflare and any Solana mobile wallet.
           </Txt>
+          <Txt style={{ textAlign: 'center' }} tone="muted" variant="caption">
+            What you spot is public, shown with your wallet address.
+          </Txt>
           <Pill align="center" dot tone="mint">
             Devnet. Test SOL, no real funds.
           </Pill>

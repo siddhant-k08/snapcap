@@ -10,16 +10,22 @@ import { timeAgo } from '@/features/market/portfolio'
 import { formatChange } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
+import { AddFriendSheet } from '@/features/friends/ui/add-friend-sheet'
+import { PersonRow } from '@/features/friends/ui/person-row'
+import { ProfileSheet } from '@/features/friends/ui/profile-sheet'
+import { useActiveScanners, useFollows, useFriendsSpots } from '@/features/friends/use-friends'
 import { useSeekerProfiles } from '@/features/seeker/use-seeker'
 import { SessionUiPrompt } from '@/features/session/session-ui-prompt'
 import { type SeekerProfile, whoLabel } from '@/features/seeker/who'
 import { Avatar } from '@/features/ui/avatar'
-import { useColors } from '@/features/ui/colors'
+import { FONT, useColors } from '@/features/ui/colors'
 import { Pill } from '@/features/ui/pill'
 import { Press } from '@/features/ui/press'
 import { DOCK_HEIGHT } from '@/features/ui/screen'
 import { useFeedQuotes } from '@/features/spotted/use-feed-quotes'
 import { type Trending, useTrending } from '@/features/spotted/use-trending'
+import { Button } from '@/features/ui/button'
+import { Segmented } from '@/features/ui/segmented'
 import { Txt } from '@/features/ui/text'
 
 const HOW: Record<Scan['kind'], string> = {
@@ -32,6 +38,7 @@ const HOW: Record<Scan['kind'], string> = {
 function ScanRow({
   first,
   isMine,
+  onPerson,
   onPress,
   profile,
   quote,
@@ -39,6 +46,8 @@ function ScanRow({
 }: {
   first: boolean
   isMine: boolean
+  /** Opens the spotter's profile. */
+  onPerson: () => void
   onPress: () => void
   profile: SeekerProfile | undefined
   quote: Price | undefined
@@ -70,7 +79,16 @@ function ScanRow({
           </Txt>
         </View>
         <Txt numberOfLines={1} tone="muted" variant="caption">
-          {`${who} spotted it ${HOW[scan.kind]}, ${timeAgo(scan.created_at)}`}
+          <Txt
+            accessibilityRole="button"
+            onPress={onPerson}
+            tone="ink"
+            variant="caption"
+            style={{ fontFamily: FONT.semibold }}
+          >
+            {who}
+          </Txt>
+          {` spotted it ${HOW[scan.kind]}, ${timeAgo(scan.created_at)}`}
         </Txt>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -140,55 +158,148 @@ function TrendingStrip({ items, onPress }: { items: Trending[]; onPress: (item: 
   )
 }
 
+/** Friends view before anyone is followed: how it works, and people worth following right now. */
+function FriendsEmpty({
+  onFind,
+  onOpenProfile,
+  signedIn,
+}: {
+  onFind: () => void
+  onOpenProfile: (wallet: string) => void
+  signedIn: boolean
+}) {
+  const { me } = useFollows()
+  const active = useActiveScanners()
+  const people = (active.data ?? []).filter((person) => person.wallet !== me).slice(0, 5)
+
+  return (
+    <View style={{ gap: 12, paddingTop: 8 }}>
+      <Txt variant="heading">Follow people to see their spots here</Txt>
+      <Txt tone="muted">
+        {signedIn
+          ? 'Their finds show up the moment they scan something. Start with whoever is spotting the most right now, or search for someone you know.'
+          : 'Sign in on the Wallet tab first, then follow the people you want to see.'}
+      </Txt>
+      {signedIn ? <Button label="Find a friend" onPress={onFind} variant="secondary" /> : null}
+      {signedIn && people.length ? (
+        <View style={{ paddingTop: 8 }}>
+          <Txt tone="muted" variant="label">
+            Most active today
+          </Txt>
+          {people.map((person) => (
+            <PersonRow
+              detail={`${person.spots} ${person.spots === 1 ? 'spot' : 'spots'} today`}
+              key={person.wallet}
+              onPress={() => onOpenProfile(person.wallet)}
+              wallet={person.wallet}
+            />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
 export function SpottedFeatureFeed() {
   const { account } = useMobileWallet()
   const colors = useColors()
-  const feed = useSpotted()
+  const friends = useFollows()
+  const [chosen, setChosen] = useState<'friends' | 'global'>()
+  // Friends opens first once you follow anyone; Global until then.
+  const view = chosen ?? (friends.list.length ? 'friends' : 'global')
+  const everyone = useSpotted()
+  const friendSpots = useFriendsSpots(friends.list)
   const trending = useTrending()
-  const quoteFor = useFeedQuotes(feed.data ?? [])
-  const profiles = useSeekerProfiles((feed.data ?? []).flatMap((scan) => (scan.wallet ? [scan.wallet] : [])))
+  const showing = view === 'friends' ? friendSpots : everyone
+  const data = view === 'friends' ? (friendSpots.data ?? []) : (everyone.data ?? [])
+  const quoteFor = useFeedQuotes(data)
+  const profiles = useSeekerProfiles(data.flatMap((scan) => (scan.wallet ? [scan.wallet] : [])))
   const [selection, setSelection] = useState<Selection>()
+  const [profile, setProfile] = useState<string>()
+  const [adding, setAdding] = useState(false)
   const { top } = useSafeAreaInsets()
+  const noFriends = view === 'friends' && friends.list.length === 0
 
   return (
     <View style={{ backgroundColor: colors.bg, flex: 1 }}>
       <FlatList
         contentContainerStyle={{ paddingBottom: DOCK_HEIGHT + 32, paddingHorizontal: 20, paddingTop: top + 12 }}
-        data={feed.data ?? []}
+        data={data}
         keyExtractor={(scan) => String(scan.id)}
         ListEmptyComponent={
-          <Txt style={{ paddingVertical: 32, textAlign: 'center' }} tone={feed.isError ? 'loss' : 'muted'}>
-            {feed.isPending
-              ? 'Loading what people spotted…'
-              : feed.isError
-                ? 'Could not load the feed. Pull down to try again.'
-                : 'Nothing spotted yet. Be the first: scan something on the Scan tab.'}
-          </Txt>
+          noFriends ? (
+            <FriendsEmpty onFind={() => setAdding(true)} onOpenProfile={setProfile} signedIn={!!friends.me} />
+          ) : (
+            <Txt style={{ paddingVertical: 32, textAlign: 'center' }} tone={showing.isError ? 'loss' : 'muted'}>
+              {showing.isPending
+                ? view === 'friends'
+                  ? 'Loading your friends’ spots…'
+                  : 'Loading what people spotted…'
+                : showing.isError
+                  ? 'Could not load the feed. Pull down to try again.'
+                  : view === 'friends'
+                    ? 'None of your friends have spotted anything yet.'
+                    : 'Nothing spotted yet. Be the first: scan something on the Scan tab.'}
+            </Txt>
+          )
         }
         ListHeaderComponent={
           <View style={{ gap: 6, paddingBottom: 12 }}>
             <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
               <Txt variant="title">Spotted</Txt>
-              <Pill dot tone="mint">
-                Live
-              </Pill>
+              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
+                <Pill dot tone="mint">
+                  Live
+                </Pill>
+              </View>
             </View>
-            <Txt tone="muted">What people are scanning right now.</Txt>
+            <Txt tone="muted">
+              {view === 'friends' ? 'What your friends are scanning.' : 'What people are scanning right now.'}
+            </Txt>
+            <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10, paddingTop: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Segmented
+                  onChange={setChosen}
+                  options={[
+                    { label: 'Friends', value: 'friends' },
+                    { label: 'Global', value: 'global' },
+                  ]}
+                  value={view}
+                />
+              </View>
+              <Press
+                accessibilityLabel="Find a friend"
+                accessibilityRole="button"
+                onPress={() => setAdding(true)}
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: colors.raised,
+                  borderRadius: 16,
+                  height: 46,
+                  justifyContent: 'center',
+                  width: 46,
+                }}
+              >
+                <Ionicons color={colors.ink} name="person-add-outline" size={20} />
+              </Press>
+            </View>
             <View style={{ paddingTop: 10 }}>
               <SessionUiPrompt />
             </View>
-            <TrendingStrip items={trending.data ?? []} onPress={(item) => setSelection(toSelection(item))} />
+            {view === 'global' ? (
+              <TrendingStrip items={trending.data ?? []} onPress={(item) => setSelection(toSelection(item))} />
+            ) : null}
           </View>
         }
         refreshControl={
           <RefreshControl
             colors={[colors.lime]}
             onRefresh={() => {
-              void feed.refetch()
+              void showing.refetch()
               void trending.refetch()
             }}
             progressBackgroundColor={colors.surface}
-            refreshing={feed.isRefetching}
+            refreshing={showing.isRefetching}
             tintColor={colors.lime}
           />
         }
@@ -196,15 +307,35 @@ export function SpottedFeatureFeed() {
           <ScanRow
             first={index === 0}
             isMine={!!account && item.wallet === account.address}
+            onPerson={() => item.wallet && setProfile(item.wallet)}
             onPress={() => setSelection(toSelection(item))}
-            quote={quoteFor(item)}
             profile={item.wallet ? profiles.data?.[item.wallet] : undefined}
+            quote={quoteFor(item)}
             scan={item}
           />
         )}
         showsVerticalScrollIndicator={false}
       />
       {selection ? <ScanUiSheet onClose={() => setSelection(undefined)} record={false} selection={selection} /> : null}
+      {profile ? (
+        <ProfileSheet
+          onClose={() => setProfile(undefined)}
+          onSelect={(next) => {
+            setProfile(undefined)
+            setSelection(next)
+          }}
+          wallet={profile}
+        />
+      ) : null}
+      {adding ? (
+        <AddFriendSheet
+          onClose={() => setAdding(false)}
+          onOpenProfile={(wallet) => {
+            setAdding(false)
+            setProfile(wallet)
+          }}
+        />
+      ) : null}
     </View>
   )
 }
