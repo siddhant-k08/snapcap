@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Account } from '@wallet-ui/react-native-kit'
+import type { WalletAccount } from '@/features/wallet/data-access/use-wallet'
 import { Linking } from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
@@ -10,7 +10,7 @@ import { friendlyMessage, responseError } from '@/features/core/errors'
 const FAUCET_URL = 'https://cmrxdpzztqbknnikohmw.supabase.co/functions/v1/faucet'
 
 // Gives an empty devnet wallet its starting test SOL, once.
-export function WalletFeatureFaucet({ account }: { account: Account }) {
+export function WalletFeatureFaucet({ account }: { account: WalletAccount }) {
   const { client, cluster } = useAppCluster()
   const balance = useGetBalance(account.address)
   const queryClient = useQueryClient()

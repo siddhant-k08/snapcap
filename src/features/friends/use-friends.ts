@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useMemo, useSyncExternalStore } from 'react'
 
 import { addFollow, followVersion, readFollows, removeFollow, subscribeFollows } from '@/features/friends/follow-store'
@@ -8,10 +7,11 @@ import { rest } from '@/features/market/data-access/supabase-rest'
 import type { Scan } from '@/features/market/data-access/use-spotted'
 import { FUNCTIONS_URL } from '@/features/market/data-access/cg-get'
 import { FriendlyError, responseError } from '@/features/core/errors'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 /** The signed-in wallet's follow list, with follow and unfollow. Empty and inert when nobody is signed in. */
 export function useFollows() {
-  const { account } = useMobileWallet()
+  const { account } = useWallet()
   const me = account?.address
   const version = useSyncExternalStore(subscribeFollows, followVersion)
   // The store is read outside React, so the version has to be a dependency or the compiler caches a stale list.

@@ -1,8 +1,8 @@
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useMemo, useSyncExternalStore } from 'react'
 import { createMMKV } from 'react-native-mmkv'
 
 import { type Book, recordBuy, recordSell } from '@/features/market/book'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 // What each wallet paid for its tokens, on this phone only.
 const storage = createMMKV({ id: 'snapcap-book' })
@@ -37,7 +37,7 @@ export function bookSell(wallet: string, key: string, units: bigint) {
 
 /** The signed-in wallet's book. Reads through the version so the compiler cannot cache a stale copy. */
 export function useBook(): Book {
-  const { account } = useMobileWallet()
+  const { account } = useWallet()
   const wallet = account?.address
   const current = useSyncExternalStore(
     (listener) => {

@@ -111,5 +111,16 @@ export function useWallet() {
     await mwa.disconnect()
   }
 
-  return { account, client: mwa.client, disconnect, kind, signAndSend, signIn, signInWithSeeker }
+  return {
+    account,
+    chain: mwa.chain,
+    client: mwa.client,
+    // A plain MWA connect, for screens that only offer one when no wallet is connected.
+    connect: mwa.connect,
+    disconnect,
+    kind,
+    signAndSend,
+    signIn,
+    signInWithSeeker,
+  }
 }

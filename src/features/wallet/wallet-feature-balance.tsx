@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import type { Lamports } from '@solana/kit'
-import { Account } from '@wallet-ui/react-native-kit'
+import type { WalletAccount } from '@/features/wallet/data-access/use-wallet'
 import { View } from 'react-native'
 
 import { bookPnl, totalPnl } from '@/features/market/book'
@@ -28,7 +28,7 @@ export function formatSol(lamports: Lamports) {
 const signedUsd = (value: number) => `${value >= 0 ? '+' : '-'}$${Math.abs(value).toFixed(2)}`
 
 /** The wallet hero: everything you hold in dollars, what it did today, then SOL and finds side by side. */
-export function WalletFeatureBalance({ account }: { account: Account }) {
+export function WalletFeatureBalance({ account }: { account: WalletAccount }) {
   const balance = useGetBalance(account.address)
   const sol = useSolPrice()
   const holdings = useHoldings()

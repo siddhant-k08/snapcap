@@ -1,4 +1,6 @@
-import type { SignInOutput, SignInPayload } from '@wallet-ui/react-native-kit'
+import type { SignInPayload } from '@wallet-ui/react-native-kit'
+
+import type { WalletSignIn } from '@/features/wallet/data-access/use-wallet'
 
 import { FUNCTIONS_URL } from '@/features/market/data-access/cg-get'
 import type { QueuedSpot } from '@/features/session/queue'
@@ -47,7 +49,7 @@ async function call<T>(name: 'session' | 'spot', body: object): Promise<T> {
  * also connects the wallet, so this is the one approval a new user sees. If only the server check fails, the wallet
  * is still connected and spots wait in the queue.
  */
-export async function signInAndVerify(signIn: (payload: SignInPayload) => Promise<SignInOutput>) {
+export async function signInAndVerify(signIn: (payload: SignInPayload) => Promise<WalletSignIn>) {
   const issued = await call<SignInPayload & { nonce: string }>('session', { action: 'nonce' })
   const output = await signIn(issued)
   const address = output.account.address

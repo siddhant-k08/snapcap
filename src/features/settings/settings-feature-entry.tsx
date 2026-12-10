@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
 import { Link } from 'expo-router'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Linking, View } from 'react-native'
 
 import { AppClusterSwitcher } from '@/features/core/ui/app-cluster-switcher'
@@ -12,6 +11,7 @@ import { Press } from '@/features/ui/press'
 import { Screen } from '@/features/ui/screen'
 import { Txt } from '@/features/ui/text'
 import packageJson from '../../../package.json'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 function Section({ children, title }: { children: React.ReactNode; title: string }) {
   return (
@@ -26,7 +26,7 @@ function Section({ children, title }: { children: React.ReactNode; title: string
 
 export function SettingsFeatureEntry() {
   const colors = useColors()
-  const { account, disconnect } = useMobileWallet()
+  const { account, disconnect } = useWallet()
   const appName = Constants.expoConfig?.name ?? 'Snapcap'
 
   return (

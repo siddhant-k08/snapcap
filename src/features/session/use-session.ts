@@ -1,15 +1,15 @@
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { renewSession, signInAndVerify } from '@/features/session/session-api'
 import { readQueue, readSession, sessionVersion, subscribe } from '@/features/session/session-store'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 const DAY_MS = 86_400_000
 const TTL_MS = 30 * DAY_MS
 
 /** Whether the connected wallet can post verified spots, and a way to fix it with one wallet approval. */
 export function useSession() {
-  const { account, signIn } = useMobileWallet()
+  const { account, signIn } = useWallet()
   const wallet = account?.address
   const version = useSyncExternalStore(subscribe, sessionVersion)
   // The store is read outside React, so the version has to be a dependency or the compiler caches stale values.

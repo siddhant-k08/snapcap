@@ -1,4 +1,4 @@
-import { Account } from '@wallet-ui/react-native-kit'
+import type { WalletAccount } from '@/features/wallet/data-access/use-wallet'
 import { useState } from 'react'
 import { View } from 'react-native'
 
@@ -16,7 +16,7 @@ const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)
 const title = (label: string) => label.charAt(0).toUpperCase() + label.slice(1)
 
 /** Who is signed in: their .skr name when they have one, always the short address beside it. */
-export function WalletFeatureAccount({ account }: { account: Account }) {
+export function WalletFeatureAccount({ account }: { account: WalletAccount }) {
   const { cluster } = useAppCluster()
   const { data: skrDomain } = useGetPrimarySkrDomain(account.address)
   const { data: isSeekerVerified } = useHasSeekerGenesisToken(account.address)

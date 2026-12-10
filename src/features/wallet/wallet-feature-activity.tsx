@@ -1,5 +1,4 @@
-import { getExplorerUrl, useMobileWallet } from '@wallet-ui/react-native-kit'
-import type { Account } from '@wallet-ui/react-native-kit'
+import { getExplorerUrl } from '@wallet-ui/react-native-kit'
 import * as Linking from 'expo-linking'
 import { View } from 'react-native'
 
@@ -12,6 +11,7 @@ import { useColors } from '@/features/ui/colors'
 import { useGetTransactionSignatures } from '@/features/wallet/data-access/use-get-transaction-signatures'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { ellipsify } from '@/features/wallet/util/ellipsify'
+import { useWallet, type WalletAccount } from '@/features/wallet/data-access/use-wallet'
 
 type WalletActivityGroup = {
   dateKey: string
@@ -85,7 +85,7 @@ function getTransactionStatus(transaction: WalletActivityTransaction): {
 }
 
 export function WalletFeatureActivity() {
-  const wallet = useMobileWallet()
+  const wallet = useWallet()
   const { account, connect } = wallet
 
   return (
@@ -100,7 +100,7 @@ export function WalletFeatureActivity() {
   )
 }
 
-function WalletFeatureActivityList({ account }: { account: Account }) {
+function WalletFeatureActivityList({ account }: { account: WalletAccount }) {
   const { cluster } = useAppCluster()
   const colors = useColors()
   const activity = useGetTransactionSignatures(account.address)

@@ -1,4 +1,3 @@
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useState } from 'react'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native'
@@ -27,6 +26,7 @@ import { type Trending, useTrending } from '@/features/spotted/use-trending'
 import { Button } from '@/features/ui/button'
 import { Segmented } from '@/features/ui/segmented'
 import { Txt } from '@/features/ui/text'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 const HOW: Record<Scan['kind'], string> = {
   address: 'from an address',
@@ -201,7 +201,7 @@ function FriendsEmpty({
 }
 
 export function SpottedFeatureFeed() {
-  const { account } = useMobileWallet()
+  const { account } = useWallet()
   const colors = useColors()
   const friends = useFollows()
   const [chosen, setChosen] = useState<'friends' | 'global'>()

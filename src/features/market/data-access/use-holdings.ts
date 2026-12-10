@@ -1,11 +1,11 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 
 import { cgGet } from '@/features/market/data-access/cg-get'
 import { getPrice, type Price } from '@/features/market/data-access/use-market'
 import { rest } from '@/features/market/data-access/supabase-rest'
 import { type Holding, holdingsFrom, type MirrorMint, priceKey, totalUsd } from '@/features/market/portfolio'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 async function livePrices(holdings: MirrorMint[]) {
   const prices: Record<string, number | undefined> = {}
@@ -32,7 +32,7 @@ async function livePrices(holdings: MirrorMint[]) {
 
 /** The wallet's devnet mirror tokens, valued at the real assets' live CoinGecko prices. */
 export function useHoldings() {
-  const { account, chain, client } = useMobileWallet()
+  const { account, chain, client } = useWallet()
 
   return useQuery({
     enabled: !!account,

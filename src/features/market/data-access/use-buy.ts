@@ -1,19 +1,11 @@
-import {
-  assertIsSignature,
-  getBase58Decoder,
-  getBase64Encoder,
-  getTransactionDecoder,
-  type GetBlockHeightApi,
-  type GetSignatureStatusesApi,
-  type Rpc,
-} from '@solana/kit'
+import { assertIsSignature, type GetBlockHeightApi, type GetSignatureStatusesApi, type Rpc } from '@solana/kit'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 
 import { bookBuy, bookKey, bookSell } from '@/features/market/data-access/book-store'
 import { FUNCTIONS_URL } from '@/features/market/data-access/cg-get'
 import type { Candidate } from '@/features/market/resolve'
 import { FriendlyError, responseError } from '@/features/core/errors'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 export interface Bought {
   amount: number
@@ -66,7 +58,7 @@ const assetBody = (asset: Candidate) => ({
 
 /** Prepares a trade on the backend, has the wallet sign and send it, and waits until it lands. */
 function useTrade() {
-  const { account, client, signAndSendTransaction } = useMobileWallet()
+  const { account, client, signAndSend } = useWallet()
 
   async function prepare(body: object, failure: string) {
     const response = await fetch(`${FUNCTIONS_URL}/buy`, {
@@ -80,10 +72,8 @@ function useTrade() {
   }
 
   async function signAndConfirm(wire: string, lastValidBlockHeight: string) {
-    const transaction = getTransactionDecoder().decode(getBase64Encoder().encode(wire))
     const slot = await client.rpc.getSlot({ commitment: 'confirmed' }).send()
-    const sent = await signAndSendTransaction(transaction as Parameters<typeof signAndSendTransaction>[0], slot)
-    const signature = getBase58Decoder().decode(Array.isArray(sent) ? sent[0] : sent)
+    const signature = await signAndSend(wire, slot)
     await confirmSignature(client.rpc, signature, BigInt(lastValidBlockHeight))
     return signature
   }

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { Account } from '@wallet-ui/react-native-kit'
+import type { WalletAccount } from '@/features/wallet/data-access/use-wallet'
 import { Link } from 'expo-router'
 import { View } from 'react-native'
 
@@ -11,7 +11,7 @@ import { WalletFeatureAccount } from '@/features/wallet/wallet-feature-account'
 import { WalletFeatureBalance } from '@/features/wallet/wallet-feature-balance'
 import { WalletFeatureHoldings } from '@/features/wallet/wallet-feature-holdings'
 
-export function WalletFeatureConnected({ account }: { account: Account }) {
+export function WalletFeatureConnected({ account }: { account: WalletAccount }) {
   const colors = useColors()
 
   return (

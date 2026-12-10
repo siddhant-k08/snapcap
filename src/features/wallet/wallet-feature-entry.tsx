@@ -1,13 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useState } from 'react'
 
 import { Screen } from '@/features/ui/screen'
 import { WalletFeatureConnected } from '@/features/wallet/wallet-feature-connected'
 import { WalletFeatureOnboarding } from '@/features/wallet/wallet-feature-onboarding'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 export function WalletFeatureEntry() {
-  const wallet = useMobileWallet()
+  const wallet = useWallet()
   const { account } = wallet
   const queryClient = useQueryClient()
   const [refreshing, setRefreshing] = useState(false)

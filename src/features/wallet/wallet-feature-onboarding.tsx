@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { useMobileWallet } from '@wallet-ui/react-native-kit'
 import type { ComponentProps } from 'react'
 import { View } from 'react-native'
 
@@ -12,6 +11,7 @@ import { Reveal } from '@/features/ui/reveal'
 import { Txt } from '@/features/ui/text'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { signInAndVerify } from '@/features/session/session-api'
+import type { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 
@@ -26,7 +26,7 @@ const STEPS: { body: string; icon: IconName; title: string }[] = [
 ]
 
 // Connects and proves ownership of the wallet in a single approval.
-export function WalletFeatureOnboarding({ wallet }: { wallet: ReturnType<typeof useMobileWallet> }) {
+export function WalletFeatureOnboarding({ wallet }: { wallet: ReturnType<typeof useWallet> }) {
   const { signIn } = wallet
   const colors = useColors()
 

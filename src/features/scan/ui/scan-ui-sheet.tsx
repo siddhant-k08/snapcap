@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useEffect, useRef, useState } from 'react'
 import {
   KeyboardAvoidingView,
@@ -29,6 +28,7 @@ import { useColors } from '@/features/ui/colors'
 import { Pill } from '@/features/ui/pill'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
+import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 const VERDICT_ICON: Record<Verdict['label'], 'help-circle' | 'shield-checkmark' | 'warning'> = {
   Lookalike: 'warning',
@@ -143,7 +143,7 @@ export function ScanUiSheet({
   selection: Selection
 }) {
   const { query } = selection
-  const { account } = useMobileWallet()
+  const { account } = useWallet()
   const { mutate: recordScan } = useRecordScan()
   // Recorded once per opening; the selection does not change while the sheet is open.
   useEffect(() => {
