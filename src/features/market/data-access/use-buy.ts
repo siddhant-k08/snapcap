@@ -10,6 +10,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 
+import { bookBuy, bookKey, bookSell } from '@/features/market/data-access/book-store'
 import { FUNCTIONS_URL } from '@/features/market/data-access/cg-get'
 import type { Candidate } from '@/features/market/resolve'
 import { FriendlyError, responseError } from '@/features/core/errors'
@@ -125,6 +126,10 @@ export function useBuy(asset: Candidate) {
         'Could not prepare the purchase.',
       )
       const signature = await signAndConfirm(body.transaction, body.lastValidBlockHeight)
+      // Cost at the price the server minted at, so the book matches what actually happened.
+      const units = BigInt(body.amount)
+      const key = bookKey(asset)
+      if (key) bookBuy(account.address, key, units, (Number(units) / 10 ** body.decimals) * body.assetUsd)
       return { amount: Number(body.amount) / 10 ** body.decimals, signature }
     },
     onSuccess: refresh,
@@ -151,6 +156,8 @@ export function useSell(asset: Candidate) {
         'Could not prepare the sale.',
       )
       const signature = await signAndConfirm(body.transaction, body.lastValidBlockHeight)
+      const key = bookKey(asset)
+      if (key) bookSell(account.address, key, units)
       return { lamports: BigInt(body.lamports), signature }
     },
     onSuccess: refresh,
