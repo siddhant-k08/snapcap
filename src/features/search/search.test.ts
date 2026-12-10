@@ -46,7 +46,10 @@ const pools = {
   ],
   included: [
     { attributes: { address: MINT, image_url: 'w.png', name: 'Wif Copy', symbol: 'wif' }, id: `solana_${MINT}` },
-    { attributes: { address: 'Other111', coingecko_coin_id: 'dogwifcoin', name: 'dogwifhat', symbol: 'WIF' }, id: 'solana_Other111' },
+    {
+      attributes: { address: 'Other111', coingecko_coin_id: 'dogwifcoin', name: 'dogwifhat', symbol: 'WIF' },
+      id: 'solana_Other111',
+    },
   ],
 }
 

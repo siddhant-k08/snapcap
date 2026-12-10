@@ -23,7 +23,10 @@ test('a CoinGecko coin shows market cap, volume and how far it sits below its hi
 
 test('a coin at its high says so instead of 0.0% below', () => {
   const rows = statRows(
-    coinStats({ ...coin, market_data: { ...coin.market_data, ath: { usd: 0.12 }, ath_change_percentage: { usd: -0.01 } } }),
+    coinStats({
+      ...coin,
+      market_data: { ...coin.market_data, ath: { usd: 0.12 }, ath_change_percentage: { usd: -0.01 } },
+    }),
   )
   assert.equal(rows[2]?.value, '$0.120, at its high')
 })

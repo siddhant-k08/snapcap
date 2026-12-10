@@ -115,7 +115,12 @@ export function SearchFeature() {
   return (
     <View style={{ backgroundColor: colors.bg, flex: 1 }}>
       <ScrollView
-        contentContainerStyle={{ gap: 20, paddingBottom: DOCK_HEIGHT + 32, paddingHorizontal: 20, paddingTop: top + 12 }}
+        contentContainerStyle={{
+          gap: 20,
+          paddingBottom: DOCK_HEIGHT + 32,
+          paddingHorizontal: 20,
+          paddingTop: top + 12,
+        }}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -165,7 +170,12 @@ export function SearchFeature() {
             value={text}
           />
           {text ? (
-            <Press accessibilityLabel="Clear search" accessibilityRole="button" hitSlop={12} onPress={() => setText('')}>
+            <Press
+              accessibilityLabel="Clear search"
+              accessibilityRole="button"
+              hitSlop={12}
+              onPress={() => setText('')}
+            >
               <Ionicons color={colors.muted} name="close-circle" size={20} />
             </Press>
           ) : null}

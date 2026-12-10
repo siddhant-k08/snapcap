@@ -35,7 +35,9 @@ const num = (value: unknown) => {
 
 // Leaves out empty fields so rows stay small and compare cleanly.
 function clean<T extends object>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined && field !== null && field !== '')) as T
+  return Object.fromEntries(
+    Object.entries(value).filter(([, field]) => field !== undefined && field !== null && field !== ''),
+  ) as T
 }
 
 function row(value: SearchRow): SearchRow {
@@ -69,7 +71,13 @@ interface PoolResponse {
     relationships?: { base_token?: { data?: { id?: string } } }
   }[]
   included?: {
-    attributes: { address: string; coingecko_coin_id?: string | null; image_url?: string | null; name: string; symbol: string }
+    attributes: {
+      address: string
+      coingecko_coin_id?: string | null
+      image_url?: string | null
+      name: string
+      symbol: string
+    }
     id: string
   }[]
 }
