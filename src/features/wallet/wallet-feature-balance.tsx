@@ -3,10 +3,12 @@ import type { Lamports } from '@solana/kit'
 import { Account } from '@wallet-ui/react-native-kit'
 import { View } from 'react-native'
 
+import { bookPnl, totalPnl } from '@/features/market/book'
+import { useBook } from '@/features/market/data-access/book-store'
 import { useHoldingQuotes, useHoldings } from '@/features/market/data-access/use-holdings'
 import { useSolPrice } from '@/features/market/data-access/use-sol-price'
 import { priceKey, walletTotal } from '@/features/market/portfolio'
-import { formatUsd, plural } from '@/features/scan/ui/format'
+import { formatPnl, formatUsd, plural, pnlUp } from '@/features/scan/ui/format'
 import { Brackets } from '@/features/ui/brackets'
 import { useColors } from '@/features/ui/colors'
 import { Press } from '@/features/ui/press'
@@ -31,6 +33,7 @@ export function WalletFeatureBalance({ account }: { account: Account }) {
   const sol = useSolPrice()
   const holdings = useHoldings()
   const quotes = useHoldingQuotes(holdings.data?.holdings ?? [])
+  const book = useBook()
   const colors = useColors()
   const lamports = balance.data?.value
   // A failed refetch keeps the last value, so say so rather than passing it off as current.
@@ -44,6 +47,12 @@ export function WalletFeatureBalance({ account }: { account: Account }) {
   const total = lamports === undefined ? undefined : walletTotal({ finds, lamports, sol: sol.data })
   const findCount = holdings.data?.holdings.length ?? 0
   const day = total && Math.abs(total.dayChangeUsd) >= 0.005 ? total.dayChangeUsd : undefined
+  // Only finds bought on this phone have a known cost, so only they count.
+  const pnl = totalPnl(
+    (holdings.data?.holdings ?? []).map((h) =>
+      bookPnl(book[priceKey(h)], BigInt(h.units), quotes[priceKey(h)]?.usd ?? holdings.data?.prices[priceKey(h)]),
+    ),
+  )
 
   return (
     <View style={{ backgroundColor: colors.hero, borderRadius: 28, padding: 8 }}>
@@ -82,6 +91,11 @@ export function WalletFeatureBalance({ account }: { account: Account }) {
           {day !== undefined ? (
             <Txt style={{ color: day >= 0 ? colors.lime : '#FF8A80' }} variant="mono">
               {`${signedUsd(day)} today`}
+            </Txt>
+          ) : null}
+          {pnl ? (
+            <Txt style={{ color: pnlUp(pnl) ? colors.lime : '#FF8A80' }} variant="mono">
+              {`${formatPnl(pnl)} on your finds`}
             </Txt>
           ) : null}
 

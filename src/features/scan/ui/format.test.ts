@@ -17,3 +17,18 @@ test('a missing or null 24h change formats to nothing instead of crashing', asyn
   assert.equal(formatChange(-6.43), '-6.4%')
   assert.equal(formatUsd(null), 'No price')
 })
+
+test('profit and loss reads as money to the cent and a percent with one decimal', async () => {
+  const { formatPnl } = await import('./format.ts')
+  assert.equal(formatPnl({ percent: 20, usd: 0.04 }), '+$0.04 (+20.0%)')
+  assert.equal(formatPnl({ percent: -50, usd: -0.1 }), '-$0.10 (-50.0%)')
+  assert.equal(formatPnl({ percent: 0.04, usd: 0.0004 }), '+$0.00 (+0.0%)')
+})
+
+test('a P&L that rounds to +$0.00 is coloured as a gain, a real loss as a loss', async () => {
+  const { formatPnl, pnlUp } = await import('./format.ts')
+  const tiny = { percent: -0.1, usd: -0.0004 }
+  assert.equal(formatPnl(tiny).startsWith('+'), true)
+  assert.equal(pnlUp(tiny), true)
+  assert.equal(pnlUp({ usd: -0.01 }), false)
+})

@@ -2,12 +2,14 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 
+import { type Pnl, bookPnl } from '@/features/market/book'
+import { useBook } from '@/features/market/data-access/book-store'
 import { useChart } from '@/features/market/data-access/use-asset-details'
 import { useHoldingQuotes, useHoldings } from '@/features/market/data-access/use-holdings'
 import { formatTokenAmount } from '@/features/market/estimate'
 import { type Holding, priceKey } from '@/features/market/portfolio'
 import type { Price } from '@/features/market/data-access/use-market'
-import { formatChange, formatUsd } from '@/features/scan/ui/format'
+import { formatChange, formatPnl, formatUsd, pnlUp } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
 import { Avatar } from '@/features/ui/avatar'
@@ -22,11 +24,14 @@ function HoldingRow({
   first,
   holding: h,
   onPress,
+  pnl,
   quote,
 }: {
   first: boolean
   holding: Holding
   onPress: () => void
+  /** Since you bought it here; absent for tokens bought elsewhere. */
+  pnl: Pnl | undefined
   quote: Price
 }) {
   const colors = useColors()
@@ -57,13 +62,24 @@ function HoldingRow({
         <Txt numberOfLines={1} tone="muted" variant="small">
           {`${formatTokenAmount(h.amount)} ${h.symbol}`}
         </Txt>
+        {pnl ? (
+          <Txt
+            accessibilityLabel={`${formatPnl(pnl)} since you bought it`}
+            numberOfLines={1}
+            tone={pnlUp(pnl) ? 'gain' : 'loss'}
+            style={{ fontSize: 12 }}
+            variant="mono"
+          >
+            {formatPnl(pnl)}
+          </Txt>
+        ) : null}
       </View>
       {chart.data && chart.data.length > 1 ? <MiniChart closes={chart.data} /> : null}
       <View style={{ alignItems: 'flex-end', minWidth: 72 }}>
         <Txt variant="mono">{quote.usd === undefined ? 'No price' : formatUsd(h.amount * quote.usd)}</Txt>
         {change ? (
           <Txt tone={(quote.change24h ?? 0) >= 0 ? 'gain' : 'loss'} style={{ fontSize: 12 }} variant="mono">
-            {change}
+            {`${change} 24h`}
           </Txt>
         ) : null}
       </View>
@@ -84,6 +100,7 @@ export function WalletFeatureHoldings() {
   const holdings = data?.holdings ?? []
   const quotes = useHoldingQuotes(holdings)
   const [selling, setSelling] = useState<Selection>()
+  const book = useBook()
 
   return (
     <View style={{ gap: 12 }}>
@@ -112,15 +129,19 @@ export function WalletFeatureHoldings() {
         </View>
       ) : (
         <Card padded={false}>
-          {holdings.map((h, index) => (
-            <HoldingRow
-              first={index === 0}
-              holding={h}
-              key={h.mint}
-              onPress={() => setSelling(toSelection(h))}
-              quote={quotes[priceKey(h)] ?? { usd: data?.prices[priceKey(h)] }}
-            />
-          ))}
+          {holdings.map((h, index) => {
+            const quote = quotes[priceKey(h)] ?? { usd: data?.prices[priceKey(h)] }
+            return (
+              <HoldingRow
+                first={index === 0}
+                holding={h}
+                key={h.mint}
+                onPress={() => setSelling(toSelection(h))}
+                pnl={bookPnl(book[priceKey(h)], BigInt(h.units), quote.usd)}
+                quote={quote}
+              />
+            )
+          })}
         </Card>
       )}
       <Txt tone="faint" variant="caption">
