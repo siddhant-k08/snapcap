@@ -43,10 +43,9 @@ const token = {
   volume_usd: { h24: '548077.52' },
 }
 
-test('a Solana-only token shows FDV, liquidity and volume from GeckoTerminal', () => {
+test('a Solana-only token shows FDV and volume from GeckoTerminal, leaving liquidity to the trust bars', () => {
   assert.deepEqual(statRows(tokenStats(token)), [
     { label: 'FDV', value: '$117.3M' },
-    { label: 'Liquidity', value: '$2.4M' },
     { label: '24h volume', value: '$548K' },
   ])
 })

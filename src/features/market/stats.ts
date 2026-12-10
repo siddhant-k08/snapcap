@@ -72,7 +72,7 @@ export function tokenStats(token: TokenAttributes, info: TokenInfo = {}): Stats 
   }
 }
 
-/** Label and value lines, in reading order, leaving out what is unknown. */
+/** Label and value lines, in reading order, leaving out what is unknown. Liquidity is left to the trust bars. */
 export function statRows(stats: Stats) {
   const rows: { label: string; value: string }[] = []
   const add = (label: string, value: number | undefined) => {
@@ -80,7 +80,6 @@ export function statRows(stats: Stats) {
   }
   add('Market cap', stats.marketCap)
   add('FDV', stats.marketCap === undefined ? stats.fdv : undefined)
-  add('Liquidity', stats.liquidity)
   add('24h volume', stats.volume24h)
   if (stats.ath !== undefined) {
     const below = stats.athChange === undefined ? undefined : -stats.athChange
