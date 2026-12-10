@@ -17,7 +17,7 @@ export const swapUrl = (mint: string) => `https://jup.ag/swap?sell=${SOL_MINT}&b
 
 /** Jupiter gives base units and the impact as a fraction; without the token's decimals there is nothing to show. */
 export function readQuote(
-  response: { outAmount?: string; priceImpactPct?: string },
+  response: { error?: string; outAmount?: string; priceImpactPct?: string },
   decimals: number | undefined,
 ): Quote | undefined {
   const units = Number(response.outAmount)
