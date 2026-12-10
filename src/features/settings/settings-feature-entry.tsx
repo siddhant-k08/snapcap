@@ -10,7 +10,6 @@ import { Header } from '@/features/ui/header'
 import { Press } from '@/features/ui/press'
 import { Screen } from '@/features/ui/screen'
 import { Txt } from '@/features/ui/text'
-import packageJson from '../../../package.json'
 import { useWallet } from '@/features/wallet/data-access/use-wallet'
 
 function Section({ children, title }: { children: React.ReactNode; title: string }) {
@@ -79,7 +78,7 @@ export function SettingsFeatureEntry() {
           </Txt>
           . Trades settle on Solana devnet with test SOL.
         </Txt>
-        <Txt tone="faint" variant="caption">{`${appName} v${packageJson.version}`}</Txt>
+        <Txt tone="faint" variant="caption">{`${appName} v${Constants.expoConfig?.version ?? ''}`}</Txt>
       </Section>
     </Screen>
   )
