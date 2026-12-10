@@ -20,6 +20,7 @@ import { type Ranked, trustFactors } from '@/features/market/rank'
 import { type Candidate, withMint } from '@/features/market/resolve'
 import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
+import { ScanUiShare } from '@/features/scan/ui/scan-ui-share'
 import { ScanUiStats } from '@/features/scan/ui/scan-ui-stats'
 import { TradePanel } from '@/features/scan/ui/scan-ui-trade'
 import { Sparkline } from '@/features/scan/ui/sparkline'
@@ -205,6 +206,15 @@ export function ScanUiSheet({
                   {best.issuer ? ` by ${best.issuer}` : ''}
                 </Txt>
               </View>
+              {price?.usd !== undefined ? (
+                <ScanUiShare
+                  closes={chart.data}
+                  lookalikes={lookalikes}
+                  price={price}
+                  token={best}
+                  verdict={own?.label}
+                />
+              ) : null}
             </View>
 
             <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10 }}>
