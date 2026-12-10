@@ -8,7 +8,6 @@ import {
   Pressable,
   ScrollView,
   type ScrollViewInstance,
-  TextInput,
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -22,14 +21,13 @@ import { type Ranked, trustFactors } from '@/features/market/rank'
 import type { Candidate } from '@/features/market/resolve'
 import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
+import { ScanUiStats } from '@/features/scan/ui/scan-ui-stats'
 import { TradePanel } from '@/features/scan/ui/scan-ui-trade'
 import { Avatar } from '@/features/ui/avatar'
-import { Button } from '@/features/ui/button'
-import { FONT, useColors } from '@/features/ui/colors'
+import { useColors } from '@/features/ui/colors'
 import { Pill } from '@/features/ui/pill'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
-import { friendlyMessage } from '@/features/core/errors'
 
 const CHART_HEIGHT = 64
 
@@ -256,6 +254,7 @@ export function ScanUiSheet({
                 </Txt>
               </View>
             ) : null}
+            <ScanUiStats token={best} />
             {query.kind === 'asset' ? (
               <>
                 <Pill tone="lime">Tokenized real-world asset</Pill>
