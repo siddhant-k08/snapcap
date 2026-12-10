@@ -42,14 +42,18 @@ const ROUTES: [string, number][] = [
 const PARAMS = new Set([
   'aggregate',
   'asset_class',
+  'community_data',
   'currency',
+  'developer_data',
   'ids',
   'include',
   'include_24hr_change',
   'limit',
+  'localization',
   'network',
   'page',
   'query',
+  'tickers',
   'tokens',
   'vs_currencies',
 ])

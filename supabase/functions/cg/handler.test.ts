@@ -92,6 +92,16 @@ test('forwards the tokens parameter for tokenized assets', async () => {
   assert.ok(calls[0].url.endsWith('/rwas/gold?tokens=true'))
 })
 
+test('forwards the flags that trim a coin page to its market data', async () => {
+  const { calls, get } = setup()
+  await get('/coins/dogwifcoin?localization=false&tickers=false&community_data=false&developer_data=false')
+  assert.ok(
+    calls[0].url.endsWith(
+      '/coins/dogwifcoin?community_data=false&developer_data=false&localization=false&tickers=false',
+    ),
+  )
+})
+
 test('serves trending coins and trending Solana pools for the Search tab', async () => {
   const { calls, get } = setup()
   assert.equal((await get('/search/trending')).status, 200)
