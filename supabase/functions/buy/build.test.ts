@@ -15,6 +15,7 @@ import {
   ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
   findAssociatedTokenPda,
   parseBurnCheckedInstruction,
+  parseCloseAccountInstruction,
   parseMintToInstruction,
   TOKEN_PROGRAM_ADDRESS,
 } from '@solana-program/token'
@@ -148,6 +149,7 @@ test('burns the seller tokens and pays them from the treasury, in one transactio
   const { mint } = await mirrorMint(treasury.address, 'dogwifcoin')
   const wire = await buildSellTransaction({
     amount: 2_500_000_000n,
+    close: false,
     lamports: 5_000_000n,
     lifetime: LIFETIME,
     mint,
@@ -176,4 +178,31 @@ test('burns the seller tokens and pays them from the treasury, in one transactio
 
   assert.equal(transaction.signatures[BUYER], null)
   assert.ok(transaction.signatures[treasury.address])
+})
+
+test('selling everything also closes the empty token account and returns its rent to the seller', async () => {
+  const treasury = await generateKeyPairSigner()
+  const { mint } = await mirrorMint(treasury.address, 'dogwifcoin')
+  const wire = await buildSellTransaction({
+    amount: 2_500_000_000n,
+    close: true,
+    lamports: 5_000_000n,
+    lifetime: LIFETIME,
+    mint,
+    seller: BUYER,
+    treasury,
+  })
+  const transaction = getTransactionDecoder().decode(Buffer.from(wire, 'base64'))
+  const message = decompileTransactionMessage(getCompiledTransactionMessageDecoder().decode(transaction.messageBytes))
+  assert.deepEqual(
+    (message.instructions as readonly Instruction[]).map((i) => i.programAddress),
+    [TOKEN_PROGRAM_ADDRESS, SYSTEM_PROGRAM_ADDRESS, TOKEN_PROGRAM_ADDRESS],
+  )
+  const [ata] = await findAssociatedTokenPda({ mint, owner: BUYER, tokenProgram: TOKEN_PROGRAM_ADDRESS })
+  const close = parseCloseAccountInstruction(
+    message.instructions[2] as Parameters<typeof parseCloseAccountInstruction>[0],
+  )
+  assert.equal(close.accounts.account.address, ata)
+  assert.equal(close.accounts.destination.address, BUYER)
+  assert.equal(close.accounts.owner.address, BUYER)
 })

@@ -83,7 +83,15 @@ export async function createTrader({ get, rpcUrl, secretKey }: { get: Get; rpcUr
     const problem = sellProblem({ amount, held, payout: lamports, treasury: treasuryLamports })
     if (problem) throw new TradeError(sellMessage(problem, asset.symbol, held))
 
-    const transaction = await buildSellTransaction({ amount, lamports, lifetime, mint, seller: owner, treasury })
+    const transaction = await buildSellTransaction({
+      amount,
+      close: amount === held,
+      lamports,
+      lifetime,
+      mint,
+      seller: owner,
+      treasury,
+    })
     return { lamports, lastValidBlockHeight: lifetime.lastValidBlockHeight, mint, transaction }
   }
 

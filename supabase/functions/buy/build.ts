@@ -17,6 +17,7 @@ import { getCreateAccountWithSeedInstruction, getTransferSolInstruction } from '
 import {
   findAssociatedTokenPda,
   getBurnCheckedInstruction,
+  getCloseAccountInstruction,
   getCreateAssociatedTokenIdempotentInstruction,
   getInitializeMint2Instruction,
   getMintSize,
@@ -136,6 +137,8 @@ export async function buildBuyTransaction(input: BuyInput): Promise<string> {
 
 export interface SellInput {
   amount: bigint
+  /** The sale empties the account, so close it and give its rent back to the seller. */
+  close: boolean
   lamports: bigint
   lifetime: { blockhash: Blockhash; lastValidBlockHeight: bigint }
   mint: Address
@@ -148,7 +151,7 @@ export interface SellInput {
  * here for its payment; the seller's wallet signs the burn and pays the fee. Either both happen or neither does.
  */
 export async function buildSellTransaction(input: SellInput): Promise<string> {
-  const { amount, lamports, lifetime, mint, seller, treasury } = input
+  const { amount, close, lamports, lifetime, mint, seller, treasury } = input
   const sellerSigner = createNoopSigner(seller)
   const [token] = await findAssociatedTokenPda({ mint, owner: seller, tokenProgram: TOKEN_PROGRAM_ADDRESS })
 
@@ -161,6 +164,7 @@ export async function buildSellTransaction(input: SellInput): Promise<string> {
         [
           getBurnCheckedInstruction({ account: token, amount, authority: sellerSigner, decimals: DECIMALS, mint }),
           getTransferSolInstruction({ amount: lamports, destination: seller, source: treasury }),
+          ...(close ? [getCloseAccountInstruction({ account: token, destination: seller, owner: sellerSigner })] : []),
         ],
         m,
       ),
