@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { useState } from 'react'
 import { View } from 'react-native'
 
 import { useChart } from '@/features/market/data-access/use-asset-details'
@@ -7,20 +8,37 @@ import { formatTokenAmount } from '@/features/market/estimate'
 import { type Holding, priceKey } from '@/features/market/portfolio'
 import type { Price } from '@/features/market/data-access/use-market'
 import { formatChange, formatUsd } from '@/features/scan/ui/format'
+import type { Selection } from '@/features/scan/ui/scan-ui-label'
+import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
 import { Avatar } from '@/features/ui/avatar'
 import { Button } from '@/features/ui/button'
 import { useColors } from '@/features/ui/colors'
 import { MiniChart } from '@/features/ui/mini-chart'
+import { Press } from '@/features/ui/press'
 import { Card } from '@/features/ui/screen'
 import { Txt } from '@/features/ui/text'
 
-function HoldingRow({ first, holding: h, quote }: { first: boolean; holding: Holding; quote: Price }) {
+function HoldingRow({
+  first,
+  holding: h,
+  onPress,
+  quote,
+}: {
+  first: boolean
+  holding: Holding
+  onPress: () => void
+  quote: Price
+}) {
   const colors = useColors()
   const chart = useChart({ coinId: h.coin_id, solanaMint: h.solana_mint })
   const change = formatChange(quote.change24h)
 
   return (
-    <View
+    <Press
+      accessibilityHint="Opens it to sell or buy more"
+      accessibilityRole="button"
+      onPress={onPress}
+      scale={0.985}
       style={{
         alignItems: 'center',
         borderTopColor: colors.line,
@@ -49,9 +67,15 @@ function HoldingRow({ first, holding: h, quote }: { first: boolean; holding: Hol
           </Txt>
         ) : null}
       </View>
-    </View>
+    </Press>
   )
 }
+
+/** A holding as a sheet selection: the same token the scanner would open, found by its ticker. */
+const toSelection = (h: Holding): Selection => ({
+  best: { coinId: h.coin_id ?? undefined, name: h.name, solanaMint: h.solana_mint ?? undefined, symbol: h.symbol },
+  query: { kind: 'ticker', query: h.symbol },
+})
 
 export function WalletFeatureHoldings() {
   const { data, isError, isPending } = useHoldings()
@@ -59,6 +83,7 @@ export function WalletFeatureHoldings() {
   const colors = useColors()
   const holdings = data?.holdings ?? []
   const quotes = useHoldingQuotes(holdings)
+  const [selling, setSelling] = useState<Selection>()
 
   return (
     <View style={{ gap: 12 }}>
@@ -92,14 +117,18 @@ export function WalletFeatureHoldings() {
               first={index === 0}
               holding={h}
               key={h.mint}
+              onPress={() => setSelling(toSelection(h))}
               quote={quotes[priceKey(h)] ?? { usd: data?.prices[priceKey(h)] }}
             />
           ))}
         </Card>
       )}
       <Txt tone="faint" variant="caption">
-        Devnet mirrors, valued at live CoinGecko prices.
+        Devnet mirrors, valued at live CoinGecko prices. Tap one to sell.
       </Txt>
+      {selling ? (
+        <ScanUiSheet initialSide="sell" onClose={() => setSelling(undefined)} record={false} selection={selling} />
+      ) : null}
     </View>
   )
 }
