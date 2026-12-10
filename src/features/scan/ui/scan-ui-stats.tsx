@@ -22,7 +22,12 @@ export function ScanUiStats({ token }: { token: Pick<Candidate, 'coinId' | 'sola
       {rows.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
           {rows.map((row) => (
-            <View accessible key={row.label} style={{ gap: 2, paddingRight: 12, width: '50%' }}>
+            <View
+              accessible
+              key={row.label}
+              // The high carries a distance from it too, so it takes the whole line.
+              style={{ gap: 2, paddingRight: 12, width: row.label === 'All-time high' ? '100%' : '50%' }}
+            >
               <Txt tone="muted" variant="caption">
                 {row.label}
               </Txt>
