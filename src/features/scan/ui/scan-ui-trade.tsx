@@ -5,6 +5,7 @@ import { Linking, TextInput, View } from 'react-native'
 import { friendlyMessage } from '@/features/core/errors'
 import { useBuy, useSell } from '@/features/market/data-access/use-buy'
 import { useHoldings } from '@/features/market/data-access/use-holdings'
+import { useJupiterQuote } from '@/features/market/data-access/use-jupiter'
 import { useSolPrice } from '@/features/market/data-access/use-sol-price'
 import {
   BUY_OPTIONS,
@@ -17,6 +18,7 @@ import {
   parseTokenAmount,
   sellUnits,
 } from '@/features/market/estimate'
+import { quoteLine, swapUrl } from '@/features/market/jupiter'
 import type { Candidate } from '@/features/market/resolve'
 import { formatUsd } from '@/features/scan/ui/format'
 import { Button } from '@/features/ui/button'
@@ -44,6 +46,7 @@ function BuyPanel({
   const lamports = choice === 'custom' ? (custom && 'lamports' in custom ? custom.lamports : undefined) : choice
   const preview = lamports === undefined ? undefined : estimate({ assetUsd, lamports, solUsd })
   const sol = (value: bigint) => String(Number(value) / 1e9)
+  const mainnet = useJupiterQuote(asset.solanaMint, lamports).data
 
   const chip = (selected: boolean) => ({
     alignItems: 'center' as const,
@@ -168,6 +171,20 @@ function BuyPanel({
           </View>
         ) : null}
       </View>
+      {mainnet && lamports !== undefined && asset.solanaMint ? (
+        <Txt tone="muted" variant="caption">
+          {`${quoteLine({ ...mainnet, lamports, symbol: asset.symbol })} `}
+          <Txt
+            accessibilityHint="Opens Jupiter in your browser. Nothing is signed here."
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(swapUrl(asset.solanaMint!))}
+            tone="lime"
+            variant="caption"
+          >
+            Open in Jupiter
+          </Txt>
+        </Txt>
+      ) : null}
       <Button
         busy={buy.isPending}
         disabled={lamports === undefined}
