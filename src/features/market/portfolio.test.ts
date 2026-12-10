@@ -16,19 +16,29 @@ const account = (mint: string, amount: string, decimals = 9) => ({
 
 test('keeps only mirror tokens with a balance, as whole-token amounts', () => {
   const accounts = [account('Mirror1', '4912240431'), account('Other', '5'), account('Mirror1', '0')]
-  assert.deepEqual(holdingsFrom(accounts, [WIF_MIRROR]), [{ ...WIF_MIRROR, amount: 4.912240431 }])
+  assert.deepEqual(holdingsFrom(accounts, [WIF_MIRROR]), [{ ...WIF_MIRROR, amount: 4.912240431, units: '4912240431' }])
 })
 
 test('adds up accounts for the same mirror', () => {
   const [holding] = holdingsFrom([account('Mirror1', '1000000000'), account('Mirror1', '500000000')], [WIF_MIRROR])
   assert.equal(holding.amount, 1.5)
+  // Exact base units, so selling all of it never leaves dust or asks for more than is there.
+  assert.equal(holding.units, '1500000000')
 })
 
 test('values holdings at live prices, skipping unpriced ones', () => {
   const holdings = [
-    { ...WIF_MIRROR, amount: 10 },
-    { ...WIF_MIRROR, coin_id: null, mint: 'Mirror2', solana_mint: 'Mint2', symbol: 'X', amount: 3 },
-    { ...WIF_MIRROR, coin_id: 'nopriced', mint: 'Mirror3', amount: 7 },
+    { ...WIF_MIRROR, amount: 10, units: '10000000000' },
+    {
+      ...WIF_MIRROR,
+      coin_id: null,
+      mint: 'Mirror2',
+      solana_mint: 'Mint2',
+      symbol: 'X',
+      amount: 3,
+      units: '3000000000',
+    },
+    { ...WIF_MIRROR, coin_id: 'nopriced', mint: 'Mirror3', amount: 7, units: '7000000000' },
   ]
   const prices = { Mint2: 0.5, dogwifcoin: 0.12 }
   assert.equal(totalUsd(holdings, prices), 10 * 0.12 + 3 * 0.5)

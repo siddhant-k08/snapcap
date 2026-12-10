@@ -10,6 +10,8 @@ export interface MirrorMint {
 
 export interface Holding extends MirrorMint {
   amount: number
+  /** The exact balance in base units, as a string: what a sell burns. */
+  units: string
 }
 
 interface ParsedTokenAccount {
@@ -19,14 +21,19 @@ interface ParsedTokenAccount {
 /** Matches the wallet's token accounts to our devnet mirrors and sums each mirror's balance. */
 export function holdingsFrom(accounts: readonly ParsedTokenAccount[], mirrors: MirrorMint[]): Holding[] {
   const byMint = new Map(mirrors.map((m) => [m.mint, m]))
-  const totals = new Map<string, number>()
+  const totals = new Map<string, { decimals: number; units: bigint }>()
 
   for (const { account } of accounts) {
     const { mint, tokenAmount } = account.data.parsed.info
     if (!byMint.has(mint) || tokenAmount.amount === '0') continue
-    totals.set(mint, (totals.get(mint) ?? 0) + Number(tokenAmount.amount) / 10 ** tokenAmount.decimals)
+    const units = (totals.get(mint)?.units ?? 0n) + BigInt(tokenAmount.amount)
+    totals.set(mint, { decimals: tokenAmount.decimals, units })
   }
-  return [...totals].map(([mint, amount]) => ({ ...byMint.get(mint)!, amount }))
+  return [...totals].map(([mint, { decimals, units }]) => ({
+    ...byMint.get(mint)!,
+    amount: Number(units) / 10 ** decimals,
+    units: String(units),
+  }))
 }
 
 /** The key a holding's live price is stored under: its CoinGecko id, else its real Solana mint. */
