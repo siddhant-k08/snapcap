@@ -18,7 +18,7 @@ test('a Seeker authorization becomes the same account shape the screens already 
 test('a Seeker sign-in reads like a wallet-ui sign-in to the verify step', () => {
   const signature = new Uint8Array(64).fill(7)
   const signedMessage = new TextEncoder().encode('siddhant-k08.github.io wants you to sign in')
-  assert.deepEqual(seekerSignInOutput({ address: ADDRESS, publicKey: new Uint8Array(32), signature, signedMessage }), {
+  assert.deepEqual(seekerSignInOutput({ address: ADDRESS, signature, signedMessage }), {
     account: { address: ADDRESS },
     signature,
     signedMessage,
