@@ -86,3 +86,17 @@ test('finds copies by ticker or name across result pages', async () => {
   assert.ok(!mints.includes('other'), 'a different name and ticker is not a copy')
   assert.equal(new Set(mints.filter(Boolean)).size, mints.filter(Boolean).length)
 })
+
+test('a coin picked without its mint takes the one resolved for the same coin', async () => {
+  const { withMint } = await import('./resolve.ts')
+  const wif = { coinId: 'dogwifcoin', name: 'dogwifhat', symbol: 'WIF' }
+  const found = [
+    { ...wif, solanaMint: 'EKpQ' },
+    { name: 'Copy', solanaMint: 'Copy1', symbol: 'WIF' },
+  ]
+  assert.equal(withMint(wif, found).solanaMint, 'EKpQ')
+  // Nothing resolved yet, another coin, or a mint already known: left as it was.
+  assert.equal(withMint(wif, undefined), wif)
+  assert.equal(withMint({ ...wif, coinId: 'other' }, found).solanaMint, undefined)
+  assert.equal(withMint({ ...wif, solanaMint: 'Mine' }, found).solanaMint, 'Mine')
+})

@@ -18,7 +18,7 @@ import { CHECKED, useAssetDetails } from '@/features/market/data-access/use-asse
 import { useMarket } from '@/features/market/data-access/use-market'
 import { useRecordScan } from '@/features/market/data-access/use-spotted'
 import { type Ranked, trustFactors } from '@/features/market/rank'
-import type { Candidate } from '@/features/market/resolve'
+import { type Candidate, withMint } from '@/features/market/resolve'
 import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiStats } from '@/features/scan/ui/scan-ui-stats'
@@ -174,15 +174,17 @@ export function ScanUiSheet({
   record?: boolean
   selection: Selection
 }) {
-  const { best, query } = selection
+  const { query } = selection
   const { account } = useMobileWallet()
   const { mutate: recordScan } = useRecordScan()
   // Recorded once per opening; the selection does not change while the sheet is open.
   useEffect(() => {
-    if (record) recordScan({ best, query, wallet: account?.address })
+    if (record) recordScan({ best: selection.best, query, wallet: account?.address })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const { candidates, isPending, price } = useMarket(query)
+  // A coin picked from Search has no mint yet; the resolver looks it up, so chart and checks can use it.
+  const best = withMint(selection.best, candidates)
   const { chart, report } = useAssetDetails(query, candidates, best)
   const { bottom } = useSafeAreaInsets()
   const colors = useColors()

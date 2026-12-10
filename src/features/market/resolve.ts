@@ -151,3 +151,10 @@ export async function resolve({ kind, query }: Query, get: Get): Promise<Candida
   const { data } = (await get(`/onchain/networks/solana/tokens/${query}`)) as { data: { attributes: OnchainToken } }
   return [fromOnchain(data.attributes)]
 }
+
+/** A coin picked without its mint (from Search) gets the one the resolver found for the same coin. */
+export function withMint(best: Candidate, candidates: Candidate[] | undefined): Candidate {
+  if (best.solanaMint || !best.coinId) return best
+  const solanaMint = candidates?.find((c) => c.coinId === best.coinId)?.solanaMint
+  return solanaMint ? { ...best, solanaMint } : best
+}
