@@ -11,9 +11,8 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Svg, { Circle, Path } from 'react-native-svg'
 
-import { formatAge, formatCompactUsd, sparklinePath, verdict, type Verdict } from '@/features/market/asset'
+import { formatAge, formatCompactUsd, verdict, type Verdict } from '@/features/market/asset'
 import { CHECKED, useAssetDetails } from '@/features/market/data-access/use-asset-details'
 import { useMarket } from '@/features/market/data-access/use-market'
 import { useRecordScan } from '@/features/market/data-access/use-spotted'
@@ -23,49 +22,17 @@ import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiStats } from '@/features/scan/ui/scan-ui-stats'
 import { TradePanel } from '@/features/scan/ui/scan-ui-trade'
+import { Sparkline } from '@/features/scan/ui/sparkline'
 import { Avatar } from '@/features/ui/avatar'
 import { useColors } from '@/features/ui/colors'
 import { Pill } from '@/features/ui/pill'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
 
-const CHART_HEIGHT = 64
-
 const VERDICT_ICON: Record<Verdict['label'], 'help-circle' | 'shield-checkmark' | 'warning'> = {
   Lookalike: 'warning',
   Original: 'shield-checkmark',
   Unverified: 'help-circle',
-}
-
-function Sparkline({ closes }: { closes: number[] }) {
-  const colors = useColors()
-  const [width, setWidth] = useState(0)
-  const color = closes[closes.length - 1] >= closes[0] ? colors.gain : colors.loss
-  const path = width > 0 ? sparklinePath(closes, width - 8, CHART_HEIGHT - 12) : ''
-  // The path ends at the last close; mirror its maths to place the end dot.
-  const min = Math.min(...closes)
-  const max = Math.max(...closes)
-  const last = closes[closes.length - 1]
-  const endY = 6 + (CHART_HEIGHT - 12) * (1 - (max === min ? 0.5 : (last - min) / (max - min)))
-
-  return (
-    <View onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} style={{ height: CHART_HEIGHT }}>
-      {width > 0 ? (
-        <Svg height={CHART_HEIGHT} width={width}>
-          <Path
-            d={path}
-            fill="none"
-            stroke={color}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2.5}
-            transform="translate(4 6)"
-          />
-          <Circle cx={width - 4} cy={endY} fill={color} r={4} />
-        </Svg>
-      ) : null}
-    </View>
-  )
 }
 
 function TokenRow({ isOriginal, name, token }: { isOriginal: boolean; name: string; token: Ranked }) {
