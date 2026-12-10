@@ -96,9 +96,10 @@ npm run android
 
 After the first build, `npx expo start --dev-client` is enough.
 
-The app points at my Supabase project, so that's all you need. If you want your own backend, copy
-`supabase/.env.example` to `supabase/.env`, fill in the keys (CoinGecko, Gemini, Groq, and a devnet treasury key from
-`node scripts/create-faucet-key.mjs`), then:
+The app points at my Supabase project, so that's all you need. If you want your own backend, copy `.env.example` to
+`supabase/.env`, fill in the keys (CoinGecko, Gemini, Groq), create the two devnet wallets with
+`node scripts/create-faucet-key.mjs` and `node scripts/create-faucet-key.mjs FAUCET_WALLET_SECRET_KEY`, send the faucet
+wallet some devnet SOL, then:
 
 ```bash
 npx supabase link

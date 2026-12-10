@@ -16,7 +16,8 @@ function env(name: string) {
 const table = `${env('SUPABASE_URL')}/rest/v1/faucet_claims`
 const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')
 const dbHeaders = { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' }
-const secretKey = new Uint8Array(JSON.parse(env('FAUCET_SECRET_KEY')))
+// The faucet has its own wallet, so payouts to new users and the buy/sell treasury never share a balance.
+const secretKey = new Uint8Array(JSON.parse(env('FAUCET_WALLET_SECRET_KEY')))
 
 async function db(query: string, init: RequestInit) {
   const res = await fetch(`${table}${query}`, { ...init, headers: { ...dbHeaders, ...init.headers } })

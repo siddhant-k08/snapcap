@@ -28,6 +28,7 @@ const prepare = await createBuyer({
   get,
   rpcUrl: 'https://api.devnet.solana.com',
   // The faucet treasury doubles as the mirror mints' authority.
+  // The treasury: mint authority for every mirror token. The name is historical; the faucet has its own key now.
   secretKey: new Uint8Array(JSON.parse(env('FAUCET_SECRET_KEY'))),
 })
 
