@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { ComponentProps } from 'react'
+import { SeekerConnectButton, SeekerConnectError } from '@solana-mobile/seeker-connect-react-native'
+import { type ComponentProps, useState } from 'react'
 import { View } from 'react-native'
 
 import { useColors } from '@/features/ui/colors'
@@ -11,7 +12,8 @@ import { Reveal } from '@/features/ui/reveal'
 import { Txt } from '@/features/ui/text'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { signInAndVerify } from '@/features/session/session-api'
-import type { useWallet } from '@/features/wallet/data-access/use-wallet'
+import { type useWallet, useSeekerOffered } from '@/features/wallet/data-access/use-wallet'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 
@@ -27,12 +29,28 @@ const STEPS: { body: string; icon: IconName; title: string }[] = [
 
 // Connects and proves ownership of the wallet in a single approval.
 export function WalletFeatureOnboarding({ wallet }: { wallet: ReturnType<typeof useWallet> }) {
-  const { signIn } = wallet
+  const { signIn, signInWithSeeker } = wallet
   const colors = useColors()
+  const { isDark } = useTheme()
+  const seeker = useSeekerOffered()
+  const [seekerBusy, setSeekerBusy] = useState(false)
 
   // One approval connects the wallet and verifies it, so spots post as this wallet from the start.
   async function handleSignIn() {
     await signInAndVerify(signIn)
+  }
+
+  // On a Seeker, its own wallet signs in directly, no wallet picker. Seeker Connect draws its own progress and error
+  // dialogs, and closing them is a normal outcome, so its errors need nothing more here.
+  async function handleSeeker() {
+    setSeekerBusy(true)
+    try {
+      await signInAndVerify(signInWithSeeker)
+    } catch (error) {
+      if (!(error instanceof SeekerConnectError)) console.warn('Seeker sign-in failed', error)
+    } finally {
+      setSeekerBusy(false)
+    }
   }
 
   return (
@@ -107,7 +125,18 @@ export function WalletFeatureOnboarding({ wallet }: { wallet: ReturnType<typeof 
 
       <Reveal index={6}>
         <View style={{ gap: 14 }}>
-          <WalletUiConnectButton connect={handleSignIn}>Connect wallet</WalletUiConnectButton>
+          {seeker ? (
+            <SeekerConnectButton
+              enabled={!seekerBusy}
+              onPress={() => void handleSeeker()}
+              style={{ height: 56 }}
+              theme={isDark ? 'dark' : 'light'}
+              variant="sign-in"
+            />
+          ) : null}
+          <WalletUiConnectButton connect={handleSignIn}>
+            {seeker ? 'Use another wallet' : 'Connect wallet'}
+          </WalletUiConnectButton>
           <Txt style={{ textAlign: 'center' }} tone="muted" variant="caption">
             Works with Seeker, Phantom, Solflare and any Solana mobile wallet.
           </Txt>
