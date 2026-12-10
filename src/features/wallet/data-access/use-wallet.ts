@@ -74,19 +74,18 @@ export function useWallet() {
     kind === 'seeker' && seeker ? { address: seeker.address as Address, label: seeker.label } : mwa.account
 
   /** Sign-In-With-Solana through Seeker Connect; connects in the same wallet launch. */
-  async function signInWithSeeker(payload: SignInPayload): Promise<WalletSignIn> {
+  const signInWithSeeker = async (payload: SignInPayload): Promise<WalletSignIn> => {
     await ready(cluster.id)
     const result = await SeekerConnect.signIn(payload as Parameters<typeof SeekerConnect.signIn>[0])
     queryClient.setQueryData(key, await SeekerConnect.restore())
     return seekerSignInOutput(result)
   }
 
-  async function signIn(payload: SignInPayload): Promise<WalletSignIn> {
-    return kind === 'seeker' ? signInWithSeeker(payload) : mwa.signIn(payload)
-  }
+  const signIn = (payload: SignInPayload): Promise<WalletSignIn> =>
+    kind === 'seeker' ? signInWithSeeker(payload) : mwa.signIn(payload)
 
   /** Signs and sends a base64 wire transaction from the backend; resolves its base58 signature. */
-  async function signAndSend(wire: string, minContextSlot: bigint) {
+  const signAndSend = async (wire: string, minContextSlot: bigint) => {
     const bytes = getBase64Encoder().encode(wire)
     if (kind === 'seeker') {
       const [signature] = await SeekerConnect.signAndSendTransactions([new Uint8Array(bytes)], {
@@ -102,7 +101,7 @@ export function useWallet() {
     return getBase58Decoder().decode(Array.isArray(sent) ? sent[0] : sent)
   }
 
-  async function disconnect() {
+  const disconnect = async () => {
     if (kind === 'seeker') {
       await SeekerConnect.disconnect()
       queryClient.setQueryData(key, null)
