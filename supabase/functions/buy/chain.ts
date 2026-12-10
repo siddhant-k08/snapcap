@@ -1,8 +1,19 @@
 // Everything that needs @solana/kit. Prebundled by `npm run build:buy`, since server-side bundling times out.
 import { address, createKeyPairSignerFromBytes, createSolanaRpc } from '@solana/kit'
 
-import { buildBuyTransaction, MINT_SIZE, mintAmount, mirrorMint } from './build.ts'
-import { type Asset, type Prepared, PriceError } from './handler.ts'
+import { findAssociatedTokenPda, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
+
+import {
+  buildBuyTransaction,
+  buildSellTransaction,
+  MINT_SIZE,
+  mintAmount,
+  mirrorMint,
+  payoutLamports,
+  type SellProblem,
+  sellProblem,
+} from './build.ts'
+import { type Asset, type Prepared, type PreparedSell, PriceError, TradeError } from './handler.ts'
 
 type Get = (path: string) => Promise<unknown>
 
@@ -23,12 +34,12 @@ async function usdPrices(asset: Asset, get: Get) {
   return { assetUsd, solUsd }
 }
 
-export async function createBuyer({ get, rpcUrl, secretKey }: { get: Get; rpcUrl: string; secretKey: Uint8Array }) {
+export async function createTrader({ get, rpcUrl, secretKey }: { get: Get; rpcUrl: string; secretKey: Uint8Array }) {
   const treasury = await createKeyPairSignerFromBytes(secretKey)
   const rpc = createSolanaRpc(rpcUrl)
   const mintRent = await rpc.getMinimumBalanceForRentExemption(BigInt(MINT_SIZE)).send()
 
-  return async function prepare(asset: Asset, buyer: string, lamports: bigint): Promise<Prepared> {
+  async function prepare(asset: Asset, buyer: string, lamports: bigint): Promise<Prepared> {
     const assetKey = asset.coinId ?? asset.solanaMint!
     const [{ assetUsd, solUsd }, { mint, seed }, { value: lifetime }] = await Promise.all([
       usdPrices(asset, get),
@@ -50,5 +61,46 @@ export async function createBuyer({ get, rpcUrl, secretKey }: { get: Get; rpcUrl
       treasury,
     })
     return { amount, assetUsd, lastValidBlockHeight: lifetime.lastValidBlockHeight, mint, transaction }
+  }
+
+  async function prepareSell(asset: Asset, seller: string, amount: bigint): Promise<PreparedSell> {
+    const owner = address(seller)
+    const { mint } = await mirrorMint(treasury.address, asset.coinId ?? asset.solanaMint!)
+    const [token] = await findAssociatedTokenPda({ mint, owner, tokenProgram: TOKEN_PROGRAM_ADDRESS })
+    const [{ assetUsd, solUsd }, held, { value: treasuryLamports }, { value: lifetime }] = await Promise.all([
+      usdPrices(asset, get),
+      // No token account means nothing to sell.
+      rpc
+        .getTokenAccountBalance(token, { commitment: 'confirmed' })
+        .send()
+        .then(({ value }) => BigInt(value.amount))
+        .catch(() => 0n),
+      rpc.getBalance(treasury.address, { commitment: 'confirmed' }).send(),
+      rpc.getLatestBlockhash({ commitment: 'confirmed' }).send(),
+    ])
+
+    const lamports = payoutLamports({ amount, assetUsd, solUsd })
+    const problem = sellProblem({ amount, held, payout: lamports, treasury: treasuryLamports })
+    if (problem) throw new TradeError(sellMessage(problem, asset.symbol, held))
+
+    const transaction = await buildSellTransaction({ amount, lamports, lifetime, mint, seller: owner, treasury })
+    return { lamports, lastValidBlockHeight: lifetime.lastValidBlockHeight, mint, transaction }
+  }
+
+  return { prepare, prepareSell }
+}
+
+function sellMessage(problem: SellProblem, symbol: string, held: bigint) {
+  switch (problem) {
+    case 'not held':
+      return `You don't hold any ${symbol} to sell.`
+    case 'more than held':
+      return `You only hold ${Number(held) / 1e9} ${symbol}.`
+    case 'too large':
+      return 'That sells for more than 0.25 SOL. Sell a smaller amount.'
+    case 'too small':
+      return "That's too small to sell. Try a larger amount."
+    case 'treasury low':
+      return 'Selling is paused for a moment while the market refills. Try again later.'
   }
 }

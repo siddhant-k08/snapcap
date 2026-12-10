@@ -1,5 +1,5 @@
 import { createLimit, guard } from '../_shared/limit.ts'
-import { createBuyer } from './chain.bundle.js'
+import { createTrader } from './chain.bundle.js'
 import { type Deps, handle } from './handler.ts'
 
 declare const Deno: {
@@ -24,16 +24,16 @@ async function get(path: string) {
   return response.json()
 }
 
-const prepare = await createBuyer({
+const { prepare, prepareSell } = await createTrader({
   get,
   rpcUrl: 'https://api.devnet.solana.com',
-  // The faucet treasury doubles as the mirror mints' authority.
   // The treasury: mint authority for every mirror token. The name is historical; the faucet has its own key now.
   secretKey: new Uint8Array(JSON.parse(env('FAUCET_SECRET_KEY'))),
 })
 
 const deps: Deps = {
   prepare,
+  prepareSell,
   async record({ asset, mint }) {
     const res = await fetch(`${supabaseUrl}/rest/v1/mirror_mints`, {
       body: JSON.stringify({
@@ -51,7 +51,7 @@ const deps: Deps = {
   },
 }
 
-// Each prepared buy is signed by the treasury.
+// Each prepared buy or sell is signed by the treasury.
 const limit = createLimit(supabaseUrl, serviceKey)
 
 Deno.serve(guard(limit, 'buy', [{ max: 20, seconds: 3600 }], (request) => handle(request, deps)))

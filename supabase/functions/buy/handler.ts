@@ -14,8 +14,18 @@ export interface Prepared {
   transaction: string
 }
 
+export interface PreparedSell {
+  /** What the seller receives. */
+  lamports: bigint
+  lastValidBlockHeight: bigint
+  mint: string
+  /** Base64 wire transaction, signed by the treasury, waiting for the seller's signature. */
+  transaction: string
+}
+
 export interface Deps {
   prepare: (asset: Asset, buyer: string, lamports: bigint) => Promise<Prepared>
+  prepareSell: (asset: Asset, seller: string, amount: bigint) => Promise<PreparedSell>
   record: (value: { asset: Asset; mint: string }) => Promise<void>
 }
 
@@ -23,6 +33,14 @@ export interface Deps {
 export class PriceError extends Error {
   override name = 'PriceError'
 }
+
+/** A sell the rules refuse (not held, too large, treasury low), with a message for the seller. Matched by name. */
+export class TradeError extends Error {
+  override name = 'TradeError'
+}
+
+const userFacing = (error: unknown) =>
+  error instanceof Error && (error.name === 'PriceError' || error.name === 'TradeError')
 
 export const MIN_LAMPORTS = 1_000_000n
 export const MAX_LAMPORTS = 50_000_000n
@@ -54,6 +72,9 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   const body = await request.json().catch(() => null)
   const asset = readAsset(body?.asset)
   const buyer: unknown = body?.buyer
+  if (body?.side === 'sell') return sell(body, deps)
+  if (body?.side !== undefined && body.side !== 'buy') return json({ error: 'invalid side' }, 400)
+
   const lamports = typeof body?.lamports === 'string' && /^\d{1,12}$/.test(body.lamports) ? BigInt(body.lamports) : 0n
   if (!asset || typeof buyer !== 'string' || !ADDRESS.test(buyer)) return json({ error: 'invalid request' }, 400)
   if (lamports < MIN_LAMPORTS || lamports > MAX_LAMPORTS) return json({ error: 'invalid amount' }, 400)
@@ -70,8 +91,30 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
       transaction: prepared.transaction,
     })
   } catch (error) {
-    if (error instanceof Error && error.name === 'PriceError') return json({ error: error.message }, 422)
+    if (userFacing(error)) return json({ error: (error as Error).message }, 422)
     console.error(error)
     return json({ error: 'could not prepare the purchase' }, 502)
+  }
+}
+
+async function sell(body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  const asset = readAsset(body.asset)
+  const seller = body.buyer
+  const amount = typeof body.amount === 'string' && /^\d{1,20}$/.test(body.amount) ? BigInt(body.amount) : 0n
+  if (!asset || typeof seller !== 'string' || !ADDRESS.test(seller)) return json({ error: 'invalid request' }, 400)
+  if (amount <= 0n || amount >= 2n ** 64n) return json({ error: 'invalid amount' }, 400)
+
+  try {
+    const prepared = await deps.prepareSell(asset, seller, amount)
+    return json({
+      lamports: String(prepared.lamports),
+      lastValidBlockHeight: String(prepared.lastValidBlockHeight),
+      mint: prepared.mint,
+      transaction: prepared.transaction,
+    })
+  } catch (error) {
+    if (userFacing(error)) return json({ error: (error as Error).message }, 422)
+    console.error(error)
+    return json({ error: 'could not prepare the sale' }, 502)
   }
 }
