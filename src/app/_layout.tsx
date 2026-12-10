@@ -58,6 +58,7 @@ function AppTabs() {
       tabBar={(props) => <ShellUiDock {...props} />}
     >
       <Tabs.Screen name="(wallet)" options={{ title: 'Wallet' }} />
+      <Tabs.Screen name="search" options={{ title: 'Search' }} />
       <Tabs.Screen name="scan" options={{ title: 'Scan' }} />
       <Tabs.Screen name="spotted" options={{ title: 'Spotted' }} />
       {/* Template developer tools, kept as a route but out of the dock. */}

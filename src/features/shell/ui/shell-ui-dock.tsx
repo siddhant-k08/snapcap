@@ -12,6 +12,7 @@ type IconName = ComponentProps<typeof Ionicons>['name']
 
 const TABS: { icon: [IconName, IconName]; label: string; name: string }[] = [
   { icon: ['wallet', 'wallet-outline'], label: 'Wallet', name: '(wallet)' },
+  { icon: ['search', 'search-outline'], label: 'Search', name: 'search' },
   { icon: ['scan', 'scan-outline'], label: 'Scan', name: 'scan' },
   { icon: ['eye', 'eye-outline'], label: 'Spotted', name: 'spotted' },
   { icon: ['settings', 'settings-outline'], label: 'Settings', name: 'settings' },
