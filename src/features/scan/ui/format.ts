@@ -4,10 +4,11 @@ export const finite = (value: unknown) => (typeof value === 'number' && Number.i
 export function formatUsd(value: number | null | undefined) {
   if (finite(value) === undefined) return 'No price'
   value = value as number
-  // Cheap tokens need significant digits, not two decimals.
-  return value >= 1
-    ? `$${value.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`
-    : `$${value.toPrecision(3)}`
+  if (value >= 1) return `$${value.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`
+  if (value <= 0) return '$0.00'
+  // Cheap tokens need three significant digits, written out: toPrecision turns 0.00000000275 into 2.75e-9.
+  const decimals = Math.min(20, 2 - Math.floor(Math.log10(value)))
+  return `$${value.toFixed(decimals)}`
 }
 
 export function formatChange(value: number | null | undefined) {

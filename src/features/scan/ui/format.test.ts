@@ -32,3 +32,13 @@ test('a P&L that rounds to +$0.00 is coloured as a gain, a real loss as a loss',
   assert.equal(pnlUp(tiny), true)
   assert.equal(pnlUp({ usd: -0.01 }), false)
 })
+
+test('tiny prices keep three significant digits in plain decimals, never e-notation', async () => {
+  const { formatUsd } = await import('./format.ts')
+  assert.equal(formatUsd(2.75e-9), '$0.00000000275')
+  assert.equal(formatUsd(0.00000189), '$0.00000189')
+  assert.equal(formatUsd(0.118), '$0.118')
+  assert.equal(formatUsd(0.12), '$0.120')
+  assert.equal(formatUsd(0), '$0.00')
+  assert.equal(formatUsd(47877.7), '$47,877.70')
+})
