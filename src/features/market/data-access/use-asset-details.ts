@@ -4,6 +4,7 @@ import { chartCloses, chartPool } from '@/features/market/asset'
 import { cgGet } from '@/features/market/data-access/cg-get'
 import { rank, type Signals, toSignals } from '@/features/market/rank'
 import type { Candidate, Query } from '@/features/market/resolve'
+import { coinStats, tokenStats } from '@/features/market/stats'
 
 // Each token costs three lookups, so only the first few candidates are checked in depth.
 export const CHECKED = 8
@@ -61,4 +62,29 @@ export function useAssetDetails(query: Query, candidates: Candidate[] | undefine
   const chart = useChart({ solanaMint: best.solanaMint })
 
   return { chart, report }
+}
+
+// Only the market data: tickers and translations would multiply the payload.
+const COIN_PAGE = 'localization=false&tickers=false&community_data=false&developer_data=false'
+
+/**
+ * Market cap, volume, high and links. CoinGecko's coin page when the token has one; otherwise GeckoTerminal's
+ * token figures, which the trust check has usually already loaded through the same cached paths.
+ */
+export function useStats({ coinId, solanaMint }: Pick<Candidate, 'coinId' | 'solanaMint'>) {
+  return useQuery({
+    enabled: !!(coinId || solanaMint),
+    queryFn: async () => {
+      if (coinId) return coinStats((await cgGet(`/coins/${coinId}?${COIN_PAGE}`)) as Parameters<typeof coinStats>[0])
+      const base = `/onchain/networks/solana/tokens/${solanaMint}`
+      const [token, info] = await Promise.all([cgGet(base), cgGet(`${base}/info`).catch(() => undefined)])
+      type Attrs<T> = { data?: { attributes?: T } }
+      return tokenStats(
+        (token as Attrs<Parameters<typeof tokenStats>[0]>).data?.attributes ?? {},
+        (info as Attrs<Parameters<typeof tokenStats>[1]> | undefined)?.data?.attributes,
+      )
+    },
+    queryKey: ['stats', coinId ?? solanaMint],
+    staleTime: 5 * 60_000,
+  })
 }
