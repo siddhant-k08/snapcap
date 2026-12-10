@@ -220,12 +220,15 @@ function SellPanel({
   assetUsd,
   held,
   onFocusAmount,
+  onSold,
 }: {
   asset: Candidate
   assetUsd: number
   /** What the wallet holds, in exact base units. */
   held: bigint
   onFocusAmount: () => void
+  /** Told when a sale lands, so the panel can stay up to show it even if nothing is left. */
+  onSold: () => void
 }) {
   const colors = useColors()
   const sell = useSell(asset)
@@ -236,6 +239,37 @@ function SellPanel({
   const units = choice === 'custom' ? (custom && 'units' in custom ? custom.units : undefined) : sellUnits(held, choice)
   const preview = units === undefined ? undefined : estimateSale({ assetUsd, solUsd, units })
   const amount = (value: bigint) => formatTokenAmount(Number(value) / 1e9)
+
+  // Everything sold: show the receipt instead of a panel for selling nothing.
+  if (sell.data && held === 0n) {
+    return (
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: colors.limeWash,
+          borderColor: colors.line,
+          borderRadius: 22,
+          borderWidth: 1,
+          flexDirection: 'row',
+          gap: 10,
+          padding: 16,
+        }}
+      >
+        <Ionicons color={colors.mint} name="checkmark-circle" size={22} />
+        <Txt style={{ flex: 1 }} variant="small">
+          {`Sold all your ${asset.symbol} for ${formatTokenAmount(Number(sell.data.lamports) / 1e9)} SOL. `}
+          <Txt
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(explorer(sell.data.signature))}
+            tone="lime"
+            variant="small"
+          >
+            View on Solana Explorer
+          </Txt>
+        </Txt>
+      </View>
+    )
+  }
 
   const chip = (selected: boolean) => ({
     alignItems: 'center' as const,
@@ -372,7 +406,7 @@ function SellPanel({
               ? 'Enter an amount'
               : `Sell ${amount(units)} ${asset.symbol}`
         }
-        onPress={() => units !== undefined && sell.mutate(units)}
+        onPress={() => units !== undefined && sell.mutate(units, { onSuccess: onSold })}
         size="lg"
       />
       {sell.data ? (
@@ -417,7 +451,9 @@ export function TradePanel({
   const holding = holdingFor(useHoldings().data?.holdings ?? [], asset)
   const held = holding ? BigInt(holding.units) : 0n
   const [side, setSide] = useState<'buy' | 'sell'>(initialSide)
-  const showing = held > 0n ? side : 'buy'
+  const [sold, setSold] = useState(false)
+  // After selling everything, stay on Sell to show the receipt until the sheet closes.
+  const showing = held > 0n || sold ? side : 'buy'
 
   return (
     <View style={{ gap: 10 }}>
@@ -432,7 +468,13 @@ export function TradePanel({
         />
       ) : null}
       {showing === 'sell' ? (
-        <SellPanel asset={asset} assetUsd={assetUsd} held={held} onFocusAmount={onFocusAmount} />
+        <SellPanel
+          asset={asset}
+          assetUsd={assetUsd}
+          held={held}
+          onFocusAmount={onFocusAmount}
+          onSold={() => setSold(true)}
+        />
       ) : (
         <BuyPanel asset={asset} assetUsd={assetUsd} onFocusAmount={onFocusAmount} />
       )}
