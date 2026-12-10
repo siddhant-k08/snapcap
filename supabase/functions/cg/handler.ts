@@ -23,6 +23,9 @@ const TIMEFRAME = '(day|hour|minute)'
 const ROUTES: [string, number][] = [
   ['/search', 600],
   ['/simple/price', 60],
+  // The Search tab's lists before you type.
+  ['/search/trending', 300],
+  [`${SOLANA}/trending_pools`, 120],
   [`/coins/${ID}`, 120],
   ['/rwas/list', 3600],
   ['/rwas/markets', 60],

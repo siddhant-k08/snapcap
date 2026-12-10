@@ -91,3 +91,13 @@ test('forwards the tokens parameter for tokenized assets', async () => {
   await get('/rwas/gold?tokens=true')
   assert.ok(calls[0].url.endsWith('/rwas/gold?tokens=true'))
 })
+
+test('serves trending coins and trending Solana pools for the Search tab', async () => {
+  const { calls, get } = setup()
+  assert.equal((await get('/search/trending')).status, 200)
+  assert.equal((await get('/onchain/networks/solana/trending_pools?include=base_token')).status, 200)
+  assert.ok(calls[0].url.endsWith('/search/trending'))
+  assert.ok(calls[1].url.endsWith('/onchain/networks/solana/trending_pools?include=base_token'))
+  // Other networks stay closed.
+  assert.equal((await get('/onchain/networks/eth/trending_pools')).status, 404)
+})
