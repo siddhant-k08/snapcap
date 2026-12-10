@@ -50,47 +50,109 @@ class ChainError extends Error {}
 // Covers the SOL sent plus a new token account's rent and fees.
 const BUY_OVERHEAD_LAMPORTS = 3_000_000n
 
+export interface Sold {
+  /** SOL received, in lamports. */
+  lamports: bigint
+  signature: string
+}
+
+const assetBody = (asset: Candidate) => ({
+  coinId: asset.coinId,
+  name: asset.name,
+  solanaMint: asset.solanaMint,
+  symbol: asset.symbol,
+})
+
+/** Prepares a trade on the backend, has the wallet sign and send it, and waits until it lands. */
+function useTrade() {
+  const { account, client, signAndSendTransaction } = useMobileWallet()
+
+  async function prepare(body: object, failure: string) {
+    const response = await fetch(`${FUNCTIONS_URL}/buy`, {
+      body: JSON.stringify(body),
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) throw responseError(response.status, result, result.error ?? failure)
+    return result
+  }
+
+  async function signAndConfirm(wire: string, lastValidBlockHeight: string) {
+    const transaction = getTransactionDecoder().decode(getBase64Encoder().encode(wire))
+    const slot = await client.rpc.getSlot({ commitment: 'confirmed' }).send()
+    const sent = await signAndSendTransaction(transaction as Parameters<typeof signAndSendTransaction>[0], slot)
+    const signature = getBase58Decoder().decode(Array.isArray(sent) ? sent[0] : sent)
+    await confirmSignature(client.rpc, signature, BigInt(lastValidBlockHeight))
+    return signature
+  }
+
+  async function balance() {
+    if (!account) throw new FriendlyError('Sign in on the Wallet tab first.')
+    return (await client.rpc.getBalance(account.address, { commitment: 'confirmed' }).send()).value
+  }
+
+  return { account, balance, prepare, signAndConfirm }
+}
+
+function useRefreshWallet() {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['get-balance'] }),
+      queryClient.invalidateQueries({ queryKey: ['holdings'] }),
+    ])
+}
+
 /** Buys a devnet mirror of the asset at its live price: the backend signs as mint authority, the wallet pays. */
 export function useBuy(asset: Candidate) {
-  const { account, client, signAndSendTransaction } = useMobileWallet()
-  const queryClient = useQueryClient()
+  const { account, balance, prepare, signAndConfirm } = useTrade()
+  const refresh = useRefreshWallet()
 
   return useMutation({
     mutationFn: async (lamports: bigint): Promise<Bought> => {
       if (!account) throw new FriendlyError('Sign in on the Wallet tab to buy.')
 
       // The wallet reports a short balance only as an invalid payload, so check first.
-      const { value: balance } = await client.rpc.getBalance(account.address, { commitment: 'confirmed' }).send()
-      if (balance < lamports + BUY_OVERHEAD_LAMPORTS) {
+      if ((await balance()) < lamports + BUY_OVERHEAD_LAMPORTS) {
         throw new FriendlyError(
           `Not enough devnet SOL. You need about ${Number(lamports + BUY_OVERHEAD_LAMPORTS) / 1e9} SOL.`,
         )
       }
 
-      const response = await fetch(`${FUNCTIONS_URL}/buy`, {
-        body: JSON.stringify({
-          asset: { coinId: asset.coinId, name: asset.name, solanaMint: asset.solanaMint, symbol: asset.symbol },
-          buyer: account.address,
-          lamports: String(lamports),
-        }),
-        headers: { 'content-type': 'application/json' },
-        method: 'POST',
-      })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw responseError(response.status, body, body.error ?? 'Could not prepare the purchase.')
-
-      const transaction = getTransactionDecoder().decode(getBase64Encoder().encode(body.transaction))
-      const slot = await client.rpc.getSlot({ commitment: 'confirmed' }).send()
-      const sent = await signAndSendTransaction(transaction as Parameters<typeof signAndSendTransaction>[0], slot)
-      const signature = getBase58Decoder().decode(Array.isArray(sent) ? sent[0] : sent)
-
-      await confirmSignature(client.rpc, signature, BigInt(body.lastValidBlockHeight))
+      const body = await prepare(
+        { asset: assetBody(asset), buyer: account.address, lamports: String(lamports) },
+        'Could not prepare the purchase.',
+      )
+      const signature = await signAndConfirm(body.transaction, body.lastValidBlockHeight)
       return { amount: Number(body.amount) / 10 ** body.decimals, signature }
     },
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['get-balance'] }),
-        queryClient.invalidateQueries({ queryKey: ['holdings'] }),
-      ]),
+    onSuccess: refresh,
+  })
+}
+
+// Selling only needs the network fee from the seller's own SOL.
+const SELL_FEE_LAMPORTS = 10_000n
+
+/** Sells devnet mirror tokens back at the live price: the wallet burns them, the treasury pays SOL. */
+export function useSell(asset: Candidate) {
+  const { account, balance, prepare, signAndConfirm } = useTrade()
+  const refresh = useRefreshWallet()
+
+  return useMutation({
+    mutationFn: async (units: bigint): Promise<Sold> => {
+      if (!account) throw new FriendlyError('Sign in on the Wallet tab to sell.')
+      if ((await balance()) < SELL_FEE_LAMPORTS) {
+        throw new FriendlyError('You need a little devnet SOL for the network fee.')
+      }
+
+      const body = await prepare(
+        { amount: String(units), asset: assetBody(asset), buyer: account.address, side: 'sell' },
+        'Could not prepare the sale.',
+      )
+      const signature = await signAndConfirm(body.transaction, body.lastValidBlockHeight)
+      return { lamports: BigInt(body.lamports), signature }
+    },
+    onSuccess: refresh,
   })
 }
