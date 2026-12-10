@@ -43,3 +43,10 @@ test('our own messages pass through; raw errors become the fallback', () => {
   )
   assert.equal(friendlyMessage('nope', 'Something broke.'), 'Something broke.')
 })
+
+test('a trade the wallet approved too late reads as expired, not as a wallet code', async () => {
+  const { EXPIRED } = await import('./errors.ts')
+  for (const message of ['-2/payloads invalid for signing', 'Blockhash not found', 'block height exceeded']) {
+    assert.equal(friendlyMessage(new Error(message), message), EXPIRED)
+  }
+})
