@@ -2,7 +2,7 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A120D",
+        "backgroundColor": "#FF5A1F",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -11,7 +11,7 @@
       "package": "app.snapcap.android",
       "predictiveBackGestureEnabled": false,
       "permissions": ["android.permission.CAMERA"],
-      "versionCode": 5,
+      "versionCode": 6,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -53,7 +53,7 @@
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 120
           },
-          "backgroundColor": "#0A120D"
+          "backgroundColor": "#101317"
         }
       ],
       "expo-status-bar",
@@ -79,11 +79,11 @@
     "scheme": "snapcap",
     "slug": "snapcap",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#0A120D",
+    "backgroundColor": "#101317",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
     },
-    "version": "1.0.4"
+    "version": "1.0.5"
   }
 }
