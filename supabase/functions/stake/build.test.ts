@@ -21,13 +21,7 @@ import {
   TOKEN_PROGRAM_ADDRESS,
 } from '@solana-program/token'
 
-import {
-  buildStakeTransaction,
-  buildUnstakeTransaction,
-  escrows,
-  poolAccounts,
-  STAKE_POOL_PROGRAM,
-} from './build.ts'
+import { buildStakeTransaction, buildUnstakeTransaction, escrows, poolAccounts, STAKE_POOL_PROGRAM } from './build.ts'
 
 const USER = address('BCB7THm5Vt3wcyVLwXAn6GRtwvjmUbUgLiiXFXeXeiAB')
 const MINT = address('EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm')

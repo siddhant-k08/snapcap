@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MAX_STAKE, MIN_STAKE, decodePool, nextRewardHours, poolTokensFor, poolValue, reward, stakeProblem } from './rules.ts'
+import {
+  MAX_STAKE,
+  MIN_STAKE,
+  decodePool,
+  nextRewardHours,
+  poolTokensFor,
+  poolValue,
+  reward,
+  stakeProblem,
+} from './rules.ts'
 import { RESERVE } from '../buy/build.ts'
 
 const pool = { lastUpdateEpoch: 1231n, supply: 1_000_000_000_000n, total: 1_025_000_000_000n }
@@ -43,8 +52,14 @@ test('the reward is the pool gain, paid in the token at the live price', () => {
 test('without a price, or when the token amount rounds to nothing, the reward is paid in SOL', () => {
   const position = { poolTokens: 10_000_000n, staked: 10_240_000n }
   assert.deepEqual(reward({ ...position, pool }), { lamports: 10_000n, tokens: 0n })
-  assert.deepEqual(reward({ ...position, pool, prices: { assetUsd: 0, solUsd: 100 } }), { lamports: 10_000n, tokens: 0n })
-  assert.deepEqual(reward({ ...position, pool, prices: { assetUsd: 1e12, solUsd: 100 } }), { lamports: 10_000n, tokens: 0n })
+  assert.deepEqual(reward({ ...position, pool, prices: { assetUsd: 0, solUsd: 100 } }), {
+    lamports: 10_000n,
+    tokens: 0n,
+  })
+  assert.deepEqual(reward({ ...position, pool, prices: { assetUsd: 1e12, solUsd: 100 } }), {
+    lamports: 10_000n,
+    tokens: 0n,
+  })
 })
 
 test('rounding never makes the reward negative', () => {
