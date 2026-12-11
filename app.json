@@ -11,7 +11,7 @@
       "package": "app.snapcap.android",
       "predictiveBackGestureEnabled": false,
       "permissions": ["android.permission.CAMERA"],
-      "versionCode": 6,
+      "versionCode": 7,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -84,6 +84,6 @@
       "favicon": "./assets/images/favicon.png",
       "output": "static"
     },
-    "version": "1.0.5"
+    "version": "1.0.6"
   }
 }
