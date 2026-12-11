@@ -5,13 +5,16 @@ import { View } from 'react-native'
 import { type Pnl, bookPnl } from '@/features/market/book'
 import { useBook } from '@/features/market/data-access/book-store'
 import { useChart } from '@/features/market/data-access/use-asset-details'
-import { useHoldingQuotes, useHoldings } from '@/features/market/data-access/use-holdings'
+import { useHoldingQuotes } from '@/features/market/data-access/use-holdings'
+import { useFinds, useUnstake } from '@/features/market/data-access/use-stake'
 import { formatTokenAmount } from '@/features/market/estimate'
 import { type Holding, priceKey } from '@/features/market/portfolio'
+import type { Find } from '@/features/market/stake'
 import type { Price } from '@/features/market/data-access/use-market'
 import { formatChange, formatPnl, formatUsd, pnlUp } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiSheet } from '@/features/scan/ui/scan-ui-sheet'
+import { StakedPosition, UnstakeResult } from '@/features/scan/ui/scan-ui-staked'
 import { Avatar } from '@/features/ui/avatar'
 import { Button } from '@/features/ui/button'
 import { useColors } from '@/features/ui/colors'
@@ -21,33 +24,28 @@ import { Card } from '@/features/ui/screen'
 import { Txt } from '@/features/ui/text'
 
 function HoldingRow({
-  first,
   holding: h,
   onPress,
   pnl,
   quote,
 }: {
-  first: boolean
   holding: Holding
   onPress: () => void
   /** Since you bought it here; absent for tokens bought elsewhere. */
   pnl: Pnl | undefined
   quote: Price
 }) {
-  const colors = useColors()
   const chart = useChart({ coinId: h.coin_id, solanaMint: h.solana_mint })
   const change = formatChange(quote.change24h)
 
   return (
     <Press
-      accessibilityHint="Opens it to sell or buy more"
+      accessibilityHint="Opens it to sell, stake or buy more"
       accessibilityRole="button"
       onPress={onPress}
       scale={0.985}
       style={{
         alignItems: 'center',
-        borderTopColor: colors.line,
-        borderTopWidth: first ? 0 : 1,
         flexDirection: 'row',
         gap: 12,
         paddingHorizontal: 18,
@@ -94,12 +92,13 @@ const toSelection = (h: Holding): Selection => ({
 })
 
 export function WalletFeatureHoldings() {
-  const { data, isError, isPending } = useHoldings()
+  const { finds, holdings, positions } = useFinds()
+  const { data, isError, isPending } = holdings
+  const unstake = useUnstake()
   const router = useRouter()
   const colors = useColors()
-  const holdings = data?.holdings ?? []
-  const quotes = useHoldingQuotes(holdings)
-  const [selling, setSelling] = useState<Selection>()
+  const quotes = useHoldingQuotes(finds)
+  const [selling, setSelling] = useState<{ selection: Selection; side: 'sell' | 'stake' }>()
   const book = useBook()
 
   return (
@@ -110,7 +109,7 @@ export function WalletFeatureHoldings() {
         <Txt tone="muted">Loading…</Txt>
       ) : isError ? (
         <Txt tone="muted">Could not load your finds. Pull down to try again.</Txt>
-      ) : !holdings.length ? (
+      ) : !finds.length ? (
         <View
           style={{
             alignItems: 'center',
@@ -129,26 +128,54 @@ export function WalletFeatureHoldings() {
         </View>
       ) : (
         <Card padded={false}>
-          {holdings.map((h, index) => {
+          {finds.map((h: Find, index) => {
             const quote = quotes[priceKey(h)] ?? { usd: data?.prices[priceKey(h)] }
+            // Everything staked leaves nothing to sell, so the sheet opens on Stake.
+            const allStaked = h.staked.length > 0 && !data?.holdings.some((held) => held.mint === h.mint)
             return (
-              <HoldingRow
-                first={index === 0}
-                holding={h}
-                key={h.mint}
-                onPress={() => setSelling(toSelection(h))}
-                pnl={bookPnl(book[priceKey(h)], BigInt(h.units), quote.usd)}
-                quote={quote}
-              />
+              <View key={h.mint} style={{ borderTopColor: colors.line, borderTopWidth: index === 0 ? 0 : 1 }}>
+                <HoldingRow
+                  holding={h}
+                  onPress={() => {
+                    // The last receipt is about to be out of date.
+                    unstake.reset()
+                    setSelling({ selection: toSelection(h), side: allStaked ? 'stake' : 'sell' })
+                  }}
+                  pnl={bookPnl(book[priceKey(h)], BigInt(h.units), quote.usd)}
+                  quote={quote}
+                />
+                {h.staked.length ? (
+                  <View style={{ gap: 10, paddingBottom: 14, paddingLeft: 70, paddingRight: 18 }}>
+                    {h.staked.map((position) => (
+                      <StakedPosition key={position.id} position={position} unstake={unstake} />
+                    ))}
+                  </View>
+                ) : null}
+              </View>
             )
           })}
         </Card>
       )}
+      <UnstakeResult unstake={unstake} />
+      {positions.isError ? (
+        <Txt tone="warn" variant="caption">
+          Could not load your staked tokens. Pull down to try again.
+        </Txt>
+      ) : positions.data?.positions.length ? (
+        <Txt tone="muted" variant="caption">
+          {`Next staking reward in about ${positions.data.nextRewardHours} h.`}
+        </Txt>
+      ) : null}
       <Txt tone="faint" variant="caption">
-        Devnet mirrors, valued at live CoinGecko prices. Tap one to sell.
+        Devnet mirrors, valued at live CoinGecko prices. Tap one to sell or stake.
       </Txt>
       {selling ? (
-        <ScanUiSheet initialSide="sell" onClose={() => setSelling(undefined)} record={false} selection={selling} />
+        <ScanUiSheet
+          initialSide={selling.side}
+          onClose={() => setSelling(undefined)}
+          record={false}
+          selection={selling.selection}
+        />
       ) : null}
     </View>
   )

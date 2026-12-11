@@ -5,7 +5,8 @@ import { View } from 'react-native'
 
 import { bookPnl, totalPnl } from '@/features/market/book'
 import { useBook } from '@/features/market/data-access/book-store'
-import { useHoldingQuotes, useHoldings } from '@/features/market/data-access/use-holdings'
+import { useHoldingQuotes } from '@/features/market/data-access/use-holdings'
+import { useFinds } from '@/features/market/data-access/use-stake'
 import { useSolPrice } from '@/features/market/data-access/use-sol-price'
 import { priceKey, walletTotal } from '@/features/market/portfolio'
 import { formatPnl, formatUsd, plural, pnlUp } from '@/features/scan/ui/format'
@@ -31,25 +32,26 @@ const signedUsd = (value: number) => `${value >= 0 ? '+' : '-'}$${Math.abs(value
 export function WalletFeatureBalance({ account }: { account: WalletAccount }) {
   const balance = useGetBalance(account.address)
   const sol = useSolPrice()
-  const holdings = useHoldings()
-  const quotes = useHoldingQuotes(holdings.data?.holdings ?? [])
+  // Staked tokens are still yours, so they count in the total and in P&L.
+  const { finds: owned, holdings, positions } = useFinds()
+  const quotes = useHoldingQuotes(owned)
   const book = useBook()
   const colors = useColors()
   const lamports = balance.data?.value
   // A failed refetch keeps the last value, so say so rather than passing it off as current.
   const isStale = lamports !== undefined && balance.isError
 
-  const finds = (holdings.data?.holdings ?? []).map((h) => {
+  const finds = owned.map((h) => {
     const quote = quotes[priceKey(h)]
     const usd = quote?.usd ?? holdings.data?.prices[priceKey(h)]
     return { change24h: quote?.change24h, usd: usd === undefined ? undefined : usd * h.amount }
   })
   const total = lamports === undefined ? undefined : walletTotal({ finds, lamports, sol: sol.data })
-  const findCount = holdings.data?.holdings.length ?? 0
+  const findCount = owned.length
   const day = total && Math.abs(total.dayChangeUsd) >= 0.005 ? total.dayChangeUsd : undefined
   // Only finds bought on this phone have a known cost, so only they count.
   const pnl = totalPnl(
-    (holdings.data?.holdings ?? []).map((h) =>
+    owned.map((h) =>
       bookPnl(book[priceKey(h)], BigInt(h.units), quotes[priceKey(h)]?.usd ?? holdings.data?.prices[priceKey(h)]),
     ),
   )
@@ -69,6 +71,7 @@ export function WalletFeatureBalance({ account }: { account: WalletAccount }) {
               onPress={() => {
                 void balance.refetch()
                 void holdings.refetch()
+                void positions.refetch()
                 void sol.refetch()
               }}
             >
