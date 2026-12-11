@@ -162,7 +162,8 @@ export function ScanFeatureCamera() {
     )
   }
 
-  const glass = { backgroundColor: 'rgba(8,14,10,0.72)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }
+  // Chips over the camera follow the theme; the picture behind them does not.
+  const glass = { backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }
 
   return (
     <View
@@ -182,8 +183,8 @@ export function ScanFeatureCamera() {
       {labels.map((label) => (
         <ScanUiLabel
           key={label.key}
-          // Clear of the dock, the hint and the tray (about 86 tall once it has finds).
-          maxTop={viewHeight - DOCK_HEIGHT - LABEL_HEIGHT - (tray.length ? 110 : 60)}
+          // Clear of the dock, the hint and the list of finds (three rows at most).
+          maxTop={viewHeight - DOCK_HEIGHT - LABEL_HEIGHT - (tray.length ? 160 : 60)}
           onPress={setSelection}
           onResolved={catchFind}
           query={label.query}
@@ -206,14 +207,13 @@ export function ScanFeatureCamera() {
       >
         <View style={[glass, { alignItems: 'center', flexDirection: 'row', gap: 8 }]}>
           <Mark size={18} />
-          <Txt style={{ color: '#EEF4E8' }} variant="label">
-            Snapcap
-          </Txt>
+          <Txt variant="label">{tray.length ? `Live, ${tray.length} found` : 'Snapcap'}</Txt>
         </View>
         <Txt
           accessibilityRole="link"
           onPress={() => void Linking.openURL('https://www.coingecko.com')}
-          style={[glass, { color: '#C9D6CC', overflow: 'hidden' }]}
+          style={[glass, { overflow: 'hidden' }]}
+          tone="muted"
           variant="caption"
         >
           Data by CoinGecko
@@ -241,20 +241,19 @@ export function ScanFeatureCamera() {
         ) : null}
         {busy || snapped ? (
           <View style={[glass, { alignItems: 'center', flexDirection: 'row', gap: 8 }]}>
-            <ActivityIndicator color="#8CC351" size="small" />
-            <Txt style={{ color: '#EEF4E8' }} variant="small">
-              Finding its market…
-            </Txt>
+            <ActivityIndicator color={colors.ink} size="small" />
+            <Txt variant="small">Finding its market…</Txt>
           </View>
         ) : status ? (
-          <Txt
-            style={[glass, { color: '#EEF4E8', maxWidth: 320, overflow: 'hidden', textAlign: 'center' }]}
-            variant="small"
-          >
+          <Txt style={[glass, { maxWidth: 320, overflow: 'hidden', textAlign: 'center' }]} variant="small">
             {status}
           </Txt>
         ) : labels.length === 0 && !snapped && tray.length === 0 ? (
-          <Txt style={[glass, { color: '#C9D6CC', overflow: 'hidden', textAlign: 'center' }]} variant="small">
+          <Txt
+            style={[glass, { marginHorizontal: 24, overflow: 'hidden', textAlign: 'center' }]}
+            tone="muted"
+            variant="small"
+          >
             Point at a ticker, name or address. Tap the shutter for anything else.
           </Txt>
         ) : null}

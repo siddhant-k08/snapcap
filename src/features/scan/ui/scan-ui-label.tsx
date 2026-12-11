@@ -9,7 +9,8 @@ import { useColors } from '@/features/ui/colors'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
 
-export const LABEL_WIDTH = 176
+/** The widest a tag gets; it hugs its text and stays centred on what it found. */
+export const LABEL_WIDTH = 240
 
 export interface Selection {
   best: Candidate
@@ -23,7 +24,7 @@ const EASE = Easing.bezier(0.23, 1, 0.32, 1)
 export const tokenKey = (best: Candidate) => best.coinId ?? best.solanaMint ?? best.symbol
 
 /** About how tall a tag is with its lookalike line, used to keep it clear of the controls below. */
-export const LABEL_HEIGHT = 96
+export const LABEL_HEIGHT = 50
 
 export function ScanUiLabel({
   maxTop,
@@ -55,10 +56,14 @@ export function ScanUiLabel({
   const badge =
     lookalikes > 0 ? plural(lookalikes, 'lookalike') : query.kind === 'asset' && best ? 'Tokenized' : undefined
 
+  const arrow = up ? '▲' : '▼'
+
   return (
     <Animated.View
       entering={ZoomIn.duration(180).easing(EASE).reduceMotion(ReduceMotion.System)}
+      pointerEvents="box-none"
       style={{
+        alignItems: 'center',
         left: x - LABEL_WIDTH / 2,
         position: 'absolute',
         top: maxTop === undefined ? y + 10 : Math.min(y + 10, maxTop),
@@ -68,58 +73,36 @@ export function ScanUiLabel({
       <Press
         accessibilityRole="button"
         disabled={!best}
+        hitSlop={8}
         onPress={() => best && onPress({ best, query })}
         style={{
-          backgroundColor: 'rgba(8,14,10,0.9)',
-          borderColor: 'rgba(140,195,81,0.55)',
-          borderRadius: 16,
+          backgroundColor: colors.bg,
+          borderColor: colors.line,
+          borderRadius: 8,
           borderWidth: 1,
-          gap: 2,
-          paddingBottom: 10,
-          paddingHorizontal: 12,
-          paddingTop: 14,
+          maxWidth: LABEL_WIDTH,
+          paddingHorizontal: 9,
+          paddingVertical: 6,
         }}
       >
-        {/* The tag's punched hole. */}
-        <View
-          style={{
-            backgroundColor: colors.lime,
-            borderColor: 'rgba(8,14,10,0.9)',
-            borderRadius: 5,
-            borderWidth: 2,
-            height: 10,
-            left: LABEL_WIDTH / 2 - 5,
-            position: 'absolute',
-            top: -5,
-            width: 10,
-          }}
-        />
-        <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt numberOfLines={1} style={{ color: '#EEF4E8', flexShrink: 1 }} variant="heading">
-            {best?.symbol ?? query.query.slice(0, 12)}
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+          <Txt numberOfLines={1} style={{ flexShrink: 1, fontSize: 13 }} variant="label">
+            {best ? `${best.symbol} ${formatUsd(price?.usd)}` : query.query.slice(0, 12)}
           </Txt>
           {change ? (
-            <Txt style={{ color: up ? '#8CC351' : '#FF6B61' }} variant="mono">
-              {change}
+            <Txt style={{ fontSize: 12 }} tone={up ? 'gain' : 'loss'} variant="mono">
+              {`${arrow} ${change.replace(/^[+-]/, '')}`}
             </Txt>
           ) : null}
         </View>
-        {best ? (
-          <Txt style={{ color: '#EEF4E8' }} variant="mono">
-            {formatUsd(price?.usd)}
-          </Txt>
-        ) : (
-          <Txt style={{ color: '#8A9C8F' }} variant="small">
+        {!best ? (
+          <Txt tone="muted" variant="caption">
             {isPending ? 'Looking up…' : isError ? 'Lookup failed' : 'No market found'}
           </Txt>
-        )}
-        {badge ? (
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 5, marginTop: 4 }}>
-            <View style={{ backgroundColor: colors.warn, borderRadius: 3, height: 6, width: 6 }} />
-            <Txt style={{ color: '#F2B544' }} variant="caption">
-              {badge}
-            </Txt>
-          </View>
+        ) : badge ? (
+          <Txt tone="warn" variant="caption">
+            {badge}
+          </Txt>
         ) : null}
       </Press>
     </Animated.View>

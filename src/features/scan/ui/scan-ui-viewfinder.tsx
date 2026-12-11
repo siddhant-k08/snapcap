@@ -22,7 +22,7 @@ export function ScanUiViewfinder() {
         <Path
           d="M4 24V12a8 8 0 0 1 8-8h12M76 4h12a8 8 0 0 1 8 8v12M96 76v12a8 8 0 0 1-8 8H76M24 96H12a8 8 0 0 1-8-8V76"
           fill="none"
-          stroke="#8CC351"
+          stroke="#EEF0F3"
           strokeLinecap="round"
           strokeWidth={2.4}
         />

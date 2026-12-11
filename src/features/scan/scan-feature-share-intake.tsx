@@ -64,7 +64,7 @@ export function ScanFeatureShareIntake() {
         >
           {intake.isPending ? (
             <>
-              <ActivityIndicator color={colors.lime} />
+              <ActivityIndicator color={colors.accent} />
               <Txt style={{ textAlign: 'center' }}>Looking for markets in your screenshot…</Txt>
             </>
           ) : (

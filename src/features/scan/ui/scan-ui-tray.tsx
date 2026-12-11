@@ -1,18 +1,27 @@
 import { useEffect } from 'react'
-import { ScrollView, View } from 'react-native'
-import Animated, { Easing, FadeIn, LinearTransition, ReduceMotion } from 'react-native-reanimated'
+import { ScrollView } from 'react-native'
 
 import { useMarket } from '@/features/market/data-access/use-market'
 import type { Query } from '@/features/market/resolve'
 import type { TrayItem } from '@/features/scan/tray'
 import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import { type Selection } from '@/features/scan/ui/scan-ui-label'
+import { useColors } from '@/features/ui/colors'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
 
-const EASE = Easing.bezier(0.23, 1, 0.32, 1)
+const ROW = 42
 
-function TrayTag({ item, onPress }: { item: TrayItem; onPress: (selection: Selection) => void }) {
+function TrayRow({
+  first,
+  item,
+  onPress,
+}: {
+  first: boolean
+  item: TrayItem
+  onPress: (selection: Selection) => void
+}) {
+  const colors = useColors()
   // Same cache as the live tag, so the tray costs no extra requests.
   const { best, lookalikes, price } = useMarket(item.query)
   if (!best) return null
@@ -20,61 +29,56 @@ function TrayTag({ item, onPress }: { item: TrayItem; onPress: (selection: Selec
   const up = (price?.change24h ?? 0) >= 0
 
   return (
-    <Animated.View
-      entering={FadeIn.duration(200).easing(EASE).reduceMotion(ReduceMotion.System)}
-      layout={LinearTransition.duration(220).easing(EASE).reduceMotion(ReduceMotion.System)}
+    <Press
+      accessibilityLabel={`${best.symbol}, ${formatUsd(price?.usd)}. Open details`}
+      accessibilityRole="button"
+      onPress={() => onPress({ best, query: item.query })}
+      scale={0.985}
+      style={{
+        alignItems: 'center',
+        borderTopColor: colors.line,
+        borderTopWidth: first ? 0 : 1,
+        flexDirection: 'row',
+        gap: 10,
+        height: ROW,
+      }}
     >
-      <Press
-        accessibilityLabel={`${best.symbol}, ${formatUsd(price?.usd)}. Open details`}
-        accessibilityRole="button"
-        onPress={() => onPress({ best, query: item.query })}
-        style={{
-          backgroundColor: 'rgba(8,14,10,0.9)',
-          borderColor: 'rgba(140,195,81,0.4)',
-          borderRadius: 14,
-          borderWidth: 1,
-          gap: 1,
-          minWidth: 104,
-          paddingHorizontal: 11,
-          paddingVertical: 8,
-        }}
-      >
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' }}>
-          <Txt numberOfLines={1} style={{ color: '#EEF4E8', maxWidth: 96 }} variant="label">
-            {best.symbol}
-          </Txt>
-          {change ? (
-            <Txt style={{ color: up ? '#8CC351' : '#FF6B61', fontSize: 12 }} variant="mono">
-              {change}
-            </Txt>
-          ) : null}
-        </View>
-        <Txt style={{ color: '#C9D6CC', fontSize: 13 }} variant="mono">
-          {formatUsd(price?.usd)}
+      <Txt numberOfLines={1} style={{ flex: 1, fontSize: 14 }} variant="label">
+        {best.name}
+        <Txt tone={lookalikes > 0 ? 'warn' : 'muted'} variant="caption">
+          {`  ${best.symbol}${lookalikes > 0 ? `, ${plural(lookalikes, 'lookalike')}` : ''}`}
         </Txt>
-        {lookalikes > 0 ? (
-          <Txt style={{ color: '#F2B544' }} variant="caption">
-            {plural(lookalikes, 'lookalike')}
-          </Txt>
-        ) : null}
-      </Press>
-    </Animated.View>
+      </Txt>
+      <Txt style={{ fontSize: 14 }} variant="mono">
+        {formatUsd(price?.usd)}
+      </Txt>
+      <Txt style={{ fontSize: 14, textAlign: 'right', width: 66 }} tone={up ? 'gain' : 'loss'} variant="mono">
+        {change ?? ''}
+      </Txt>
+    </Press>
   )
 }
 
-/** Everything found this session, so a tag is still reachable after the camera moves on. */
+/** Everything found this session, so a tag is still reachable after the camera moves on. Three rows, then scrolls. */
 export function ScanUiTray({ items, onPress }: { items: TrayItem[]; onPress: (selection: Selection) => void }) {
+  const colors = useColors()
   if (!items.length) return null
   return (
     <ScrollView
-      contentContainerStyle={{ alignItems: 'flex-end', gap: 8, paddingHorizontal: 16 }}
-      horizontal
+      contentContainerStyle={{ paddingHorizontal: 12 }}
       keyboardShouldPersistTaps="handled"
-      showsHorizontalScrollIndicator={false}
-      style={{ alignSelf: 'stretch', flexGrow: 0 }}
+      showsVerticalScrollIndicator={false}
+      style={{
+        alignSelf: 'stretch',
+        backgroundColor: colors.surface,
+        borderRadius: 14,
+        flexGrow: 0,
+        marginHorizontal: 12,
+        maxHeight: ROW * 3 + 2,
+      }}
     >
-      {items.map((item) => (
-        <TrayTag item={item} key={item.token} onPress={onPress} />
+      {items.map((item, index) => (
+        <TrayRow first={index === 0} item={item} key={item.token} onPress={onPress} />
       ))}
     </ScrollView>
   )
