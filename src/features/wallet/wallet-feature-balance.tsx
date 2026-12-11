@@ -23,8 +23,9 @@ export function formatSol(lamports: Lamports) {
   return sol.toLocaleString('en-US', { maximumFractionDigits: 4, minimumFractionDigits: 0 })
 }
 
-// To the cent, with an arrow so the direction does not rest on colour alone.
-const moved = (value: number) => `${value >= 0 ? '▲' : '▼'} $${Math.abs(value).toFixed(2)}`
+// To the cent, with an arrow so the direction does not rest on colour alone. A move that rounds to zero reads as up,
+// the same rule the colour follows, so there is never a green "▼ $0.00".
+const moved = (value: number) => `${pnlUp({ usd: value }) ? '▲' : '▼'} $${Math.abs(value).toFixed(2)}`
 
 function Tile({ label, note, value }: { label: string; note: string; value: string }) {
   const colors = useColors()
@@ -85,7 +86,7 @@ export function WalletFeatureBalance({ account }: { account: WalletAccount }) {
         </View>
         <View style={{ alignItems: 'flex-end', paddingBottom: 8 }}>
           {day !== undefined ? (
-            <Txt tone={day >= 0 ? 'gain' : 'loss'} variant="mono">{`${moved(day)} today`}</Txt>
+            <Txt tone={pnlUp({ usd: day }) ? 'gain' : 'loss'} variant="mono">{`${moved(day)} today`}</Txt>
           ) : null}
           {pnl ? (
             <Txt tone={pnlUp(pnl) ? 'gain' : 'loss'} variant="mono">{`${moved(pnl.usd)} since bought`}</Txt>
