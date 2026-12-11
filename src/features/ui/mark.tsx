@@ -1,22 +1,22 @@
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg'
+import Svg, { Circle, Path } from 'react-native-svg'
 
 import { type Colors, useColors } from '@/features/ui/colors'
 
-/** Snapcap's mark: viewfinder corners around a gecko's eye, slit pupil and all. */
+/** Snapcap's mark: two viewfinder corners catching a rising price line. */
 export function Mark({ size = 32, tone }: { size?: number; tone?: Colors }) {
   const theme = useColors()
   const colors = tone ?? theme
   return (
-    <Svg height={size} viewBox="0 0 32 32" width={size}>
+    <Svg height={size} viewBox="0 0 100 100" width={size}>
       <Path
-        d="M3 10V6a3 3 0 0 1 3-3h4M22 3h4a3 3 0 0 1 3 3v4M29 22v4a3 3 0 0 1-3 3h-4M10 29H6a3 3 0 0 1-3-3v-4"
+        d="M16 38V28Q16 16 28 16H38M84 62V72Q84 84 72 84H62M28 66L43 50L55 60L74 36"
         fill="none"
         stroke={colors.ink}
         strokeLinecap="round"
-        strokeWidth={3}
+        strokeLinejoin="round"
+        strokeWidth={10}
       />
-      <Circle cx={16} cy={16} fill={colors.ink} r={6.5} />
-      <Ellipse cx={16} cy={16} fill={colors.bg} rx={1.5} ry={4.4} />
+      <Circle cx={74} cy={36} fill={colors.ink} r={8.5} />
     </Svg>
   )
 }
