@@ -16,7 +16,7 @@ export function SessionUiPrompt() {
   return (
     <View
       style={{
-        backgroundColor: colors.limeWash,
+        backgroundColor: colors.surface,
         borderColor: colors.line,
         borderRadius: 22,
         borderWidth: 1,
@@ -26,7 +26,7 @@ export function SessionUiPrompt() {
       }}
     >
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
-        <Ionicons color={colors.limeText} name="shield-checkmark-outline" size={22} />
+        <Ionicons color={colors.ink} name="shield-checkmark-outline" size={22} />
         <Txt style={{ flex: 1 }} variant="label">
           Verify your wallet so friends see your spots
         </Txt>

@@ -26,8 +26,8 @@ export function Button({
   variant?: 'ghost' | 'primary' | 'secondary'
 }) {
   const colors = useColors()
-  const fill = variant === 'primary' ? colors.lime : variant === 'secondary' ? colors.raised : 'transparent'
-  const tone = variant === 'primary' ? 'onLime' : variant === 'ghost' ? 'muted' : 'ink'
+  const fill = variant === 'primary' ? colors.accent : variant === 'secondary' ? colors.raised : 'transparent'
+  const tone = variant === 'primary' ? 'onAccent' : variant === 'ghost' ? 'muted' : 'ink'
   const height = size === 'lg' ? 58 : compact ? 40 : 46
 
   return (
@@ -39,7 +39,7 @@ export function Button({
       style={{
         alignItems: 'center',
         backgroundColor: fill,
-        borderRadius: height / 2,
+        borderRadius: size === 'lg' ? 14 : 12,
         flexDirection: 'row',
         gap: 10,
         height,
@@ -48,9 +48,9 @@ export function Button({
         paddingHorizontal: compact ? 14 : 24,
       }}
     >
-      {busy ? <ActivityIndicator color={variant === 'primary' ? colors.onLime : colors.ink} size="small" /> : icon}
+      {busy ? <ActivityIndicator color={variant === 'primary' ? colors.onAccent : colors.ink} size="small" /> : icon}
       <View>
-        <Txt numberOfLines={1} style={{ fontSize: size === 'lg' ? 17 : 15 }} tone={tone} variant="label">
+        <Txt numberOfLines={1} style={{ fontSize: size === 'lg' ? 18 : 15 }} tone={tone} variant="label">
           {label}
         </Txt>
       </View>

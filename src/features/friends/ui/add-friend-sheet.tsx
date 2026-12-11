@@ -69,7 +69,7 @@ export function AddFriendSheet({
           placeholder="alice.skr"
           placeholderTextColor={colors.faint}
           returnKeyType="search"
-          style={{ color: colors.ink, fontFamily: FONT.mono, fontSize: 15, padding: 0 }}
+          style={{ color: colors.ink, fontFamily: FONT.medium, fontSize: 15, padding: 0 }}
           value={text}
         />
       </View>

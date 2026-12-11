@@ -48,7 +48,7 @@ export function PersonRow({
             <Txt numberOfLines={1} style={{ flexShrink: 1 }} variant="label">
               {skr ?? short(wallet)}
             </Txt>
-            {profile?.sgt ? <Pill tone="lime">Seeker</Pill> : null}
+            {profile?.sgt ? <Pill tone="ink">Seeker</Pill> : null}
           </View>
           <Txt numberOfLines={1} tone="muted" variant="caption">
             {[skr ? short(wallet) : null, detail].filter(Boolean).join(' · ') || ' '}

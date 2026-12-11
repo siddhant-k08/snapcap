@@ -2,16 +2,10 @@ import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
 import { Uniwind, useUniwind } from 'uniwind'
 
+import { dark, light } from '@/features/ui/colors'
+
 export type Theme = 'dark' | 'light' | 'system'
 export type ThemeOption = { label: string; name: Theme }
-
-const ACTIVE_TINT = '#8CC351'
-const BG_DARK = '#0A120D'
-const BG_LIGHT = '#F1F5EA'
-const FG_DARK = '#EEF4E8'
-const FG_LIGHT = '#0E1A12'
-const MUTED_DARK = '#8A9C8F'
-const MUTED_LIGHT = '#5C6E61'
 
 const themes: ThemeOption[] = [
   { label: 'Dark', name: 'dark' },
@@ -48,9 +42,10 @@ export function useTheme(): UseThemeResult {
   const { hasAdaptiveThemes, theme } = useUniwind()
   const isDark = theme === 'dark'
   const isLight = theme === 'light'
-  const backgroundColor = isLight ? BG_LIGHT : BG_DARK
-  const foregroundColor = isLight ? FG_LIGHT : FG_DARK
-  const mutedColor = isLight ? MUTED_LIGHT : MUTED_DARK
+  const palette = isLight ? light : dark
+  const backgroundColor = palette.bg
+  const foregroundColor = palette.ink
+  const mutedColor = palette.muted
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(backgroundColor).catch(() => undefined)
@@ -60,8 +55,8 @@ export function useTheme(): UseThemeResult {
     activeTheme: hasAdaptiveThemes ? 'system' : theme,
     backgroundColor,
     foregroundColor,
-    iconColor: { default: mutedColor, selected: ACTIVE_TINT },
-    indicatorColor: isLight ? '#E7EEDD' : '#1A281F',
+    iconColor: { default: mutedColor, selected: palette.ink },
+    indicatorColor: palette.raised,
     isDark,
     isLight,
     mutedColor,
@@ -69,11 +64,11 @@ export function useTheme(): UseThemeResult {
       headerShadowVisible: false,
       headerStyle: { backgroundColor },
       headerTitleAlign: 'left',
-      headerTintColor: ACTIVE_TINT,
+      headerTintColor: palette.ink,
       headerTitleStyle: { color: foregroundColor },
     },
     theme,
     themes,
-    tintColor: ACTIVE_TINT,
+    tintColor: palette.ink,
   }
 }

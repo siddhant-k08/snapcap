@@ -1,11 +1,6 @@
 import '../global.css'
 
-import {
-  BricolageGrotesque_500Medium,
-  BricolageGrotesque_600SemiBold,
-  BricolageGrotesque_800ExtraBold,
-} from '@expo-google-fonts/bricolage-grotesque'
-import { GeistMono_500Medium, GeistMono_600SemiBold } from '@expo-google-fonts/geist-mono'
+import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist'
 import { useFonts } from 'expo-font'
 import { Tabs } from 'expo-router/js-tabs'
 import { ShareIntentProvider } from 'expo-share-intent'
@@ -22,11 +17,9 @@ void SplashScreen.preventAutoHideAsync()
 
 export default function Layout() {
   const [loaded, failed] = useFonts({
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_600SemiBold,
-    BricolageGrotesque_800ExtraBold,
-    GeistMono_500Medium,
-    GeistMono_600SemiBold,
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
   })
   const ready = loaded || failed
 

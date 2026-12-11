@@ -47,7 +47,7 @@ export function ProfileSheet({
                 {isMe && profile?.skr ? `${profile.skr} · ${short(wallet)}` : short(wallet)}
               </Txt>
             ) : null}
-            {profile?.sgt ? <Pill tone="lime">Seeker</Pill> : null}
+            {profile?.sgt ? <Pill tone="ink">Seeker</Pill> : null}
           </View>
         </View>
       </View>

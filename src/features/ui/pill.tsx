@@ -4,7 +4,7 @@ import { View } from 'react-native'
 import { useColors } from '@/features/ui/colors'
 import { Txt } from '@/features/ui/text'
 
-type PillTone = 'lime' | 'loss' | 'mint' | 'muted' | 'warn'
+type PillTone = 'gain' | 'ink' | 'loss' | 'muted' | 'warn'
 
 /** A small status chip: a dot and a word. */
 export function Pill({
@@ -21,7 +21,7 @@ export function Pill({
   tone?: PillTone
 }) {
   const colors = useColors()
-  const color = colors[tone === 'muted' ? 'muted' : tone]
+  const color = colors[tone]
 
   return (
     <View

@@ -3,20 +3,23 @@ import { Text, type TextProps, type TextStyle } from 'react-native'
 
 import { type Colors, FONT, useColors } from '@/features/ui/colors'
 
+const NUMBERS: TextStyle['fontVariant'] = ['tabular-nums']
+
 const VARIANTS = {
-  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 23 },
+  body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22 },
   caption: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 16 },
-  display: { fontFamily: FONT.display, fontSize: 38, letterSpacing: -1.2, lineHeight: 40 },
-  heading: { fontFamily: FONT.semibold, fontSize: 20, letterSpacing: -0.3, lineHeight: 26 },
-  label: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 18 },
-  mono: { fontFamily: FONT.mono, fontSize: 15, lineHeight: 20 },
-  monoLarge: { fontFamily: FONT.monoBold, fontSize: 34, letterSpacing: -1, lineHeight: 40 },
+  display: { fontFamily: FONT.semibold, fontSize: 40, letterSpacing: -1.4, lineHeight: 44 },
+  heading: { fontFamily: FONT.semibold, fontSize: 18, letterSpacing: -0.2, lineHeight: 24 },
+  label: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 20 },
+  mono: { fontFamily: FONT.medium, fontSize: 15, fontVariant: NUMBERS, lineHeight: 20 },
+  monoLarge: { fontFamily: FONT.semibold, fontSize: 56, fontVariant: NUMBERS, letterSpacing: -2.5, lineHeight: 62 },
   small: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 19 },
-  title: { fontFamily: FONT.display, fontSize: 28, letterSpacing: -0.8, lineHeight: 32 },
+  title: { fontFamily: FONT.semibold, fontSize: 28, letterSpacing: -0.8, lineHeight: 32 },
 } satisfies Record<string, TextStyle>
 
 export type Variant = keyof typeof VARIANTS
-export type Tone = 'faint' | 'gain' | 'ink' | 'lime' | 'loss' | 'mint' | 'muted' | 'onLime' | 'warn'
+/** `link` is ink with an underline: the accent is kept for buttons. */
+export type Tone = 'faint' | 'gain' | 'ink' | 'link' | 'loss' | 'muted' | 'onAccent' | 'warn'
 
 /** The only text component the screens use, so type stays on one scale. */
 export function Txt({
@@ -30,7 +33,13 @@ export function Txt({
   return (
     <Text
       {...rest}
-      style={[VARIANTS[variant], { color: tone === 'lime' ? colors.limeText : colors[tone as keyof Colors] }, style]}
+      style={[
+        VARIANTS[variant],
+        tone === 'link'
+          ? { color: colors.ink, textDecorationLine: 'underline' }
+          : { color: colors[tone as keyof Colors] },
+        style,
+      ]}
     >
       {children}
     </Text>

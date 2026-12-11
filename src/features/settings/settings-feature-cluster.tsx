@@ -45,7 +45,7 @@ export function SettingsFeatureCluster() {
               borderRadius: 16,
               borderWidth: 1,
               color: colors.ink,
-              fontFamily: FONT.mono,
+              fontFamily: FONT.medium,
               fontSize: 14,
               height: 52,
               paddingHorizontal: 16,

@@ -79,7 +79,7 @@ function Group({
         </Txt>
         {action ? (
           <Press accessibilityRole="button" hitSlop={12} onPress={action.onPress}>
-            <Txt tone="lime" variant="small">
+            <Txt tone="link" variant="small">
               {action.label}
             </Txt>
           </Press>
@@ -126,14 +126,14 @@ export function SearchFeature() {
         refreshControl={
           typing ? undefined : (
             <RefreshControl
-              colors={[colors.lime]}
+              colors={[colors.accent]}
               onRefresh={() => {
                 void trending.refetch()
                 void hot.refetch()
               }}
               progressBackgroundColor={colors.surface}
               refreshing={trending.isRefetching || hot.isRefetching}
-              tintColor={colors.lime}
+              tintColor={colors.accent}
             />
           )
         }

@@ -98,7 +98,7 @@ function ScanRow({
           </Txt>
         ) : null}
         {profile?.sgt ? (
-          <Pill accessibilityLabel="Seeker owner" tone="lime">
+          <Pill accessibilityLabel="Seeker owner" tone="ink">
             Seeker
           </Pill>
         ) : null}
@@ -132,7 +132,7 @@ function TrendingStrip({ items, onPress }: { items: Trending[]; onPress: (item: 
             style={{
               alignItems: 'center',
               backgroundColor: colors.surface,
-              borderColor: index === 0 ? colors.lime : colors.line,
+              borderColor: index === 0 ? colors.accent : colors.line,
               borderRadius: 18,
               borderWidth: 1,
               flexDirection: 'row',
@@ -248,7 +248,7 @@ export function SpottedFeatureFeed() {
             <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
               <Txt variant="title">Spotted</Txt>
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
-                <Pill dot tone="mint">
+                <Pill dot tone="gain">
                   Live
                 </Pill>
               </View>
@@ -293,14 +293,14 @@ export function SpottedFeatureFeed() {
         }
         refreshControl={
           <RefreshControl
-            colors={[colors.lime]}
+            colors={[colors.accent]}
             onRefresh={() => {
               void showing.refetch()
               void trending.refetch()
             }}
             progressBackgroundColor={colors.surface}
             refreshing={showing.isRefetching}
-            tintColor={colors.lime}
+            tintColor={colors.accent}
           />
         }
         renderItem={({ index, item }) => (

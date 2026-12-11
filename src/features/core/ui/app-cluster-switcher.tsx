@@ -35,8 +35,8 @@ export function AppClusterSwitcher({
             }}
             style={{
               alignItems: 'center',
-              backgroundColor: isSelected ? colors.limeWash : colors.surface,
-              borderColor: isSelected ? colors.lime : colors.line,
+              backgroundColor: isSelected ? colors.surface : colors.surface,
+              borderColor: isSelected ? colors.accent : colors.line,
               borderRadius: 18,
               borderWidth: 1,
               flexDirection: 'row',
@@ -52,7 +52,7 @@ export function AppClusterSwitcher({
               </Txt>
             </View>
             {isActive ? (
-              <Ionicons color={colors.limeText} name="checkmark-circle" size={22} />
+              <Ionicons color={colors.ink} name="checkmark-circle" size={22} />
             ) : (
               <View style={{ borderColor: colors.faint, borderRadius: 11, borderWidth: 1.5, height: 22, width: 22 }} />
             )}

@@ -35,7 +35,7 @@ export function SettingsFeatureEntry() {
         <AppClusterSwitcher />
         <Link asChild href="/settings/cluster">
           <Press accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
-            <Txt tone="lime" variant="label">
+            <Txt tone="link" variant="label">
               Edit RPC endpoints
             </Txt>
           </Press>
@@ -69,11 +69,11 @@ export function SettingsFeatureEntry() {
       <Section title="About">
         <Txt tone="muted" variant="small">
           Market data from{' '}
-          <Txt onPress={() => void Linking.openURL('https://www.coingecko.com')} tone="lime" variant="small">
+          <Txt onPress={() => void Linking.openURL('https://www.coingecko.com')} tone="link" variant="small">
             CoinGecko
           </Txt>
           , on-chain data from{' '}
-          <Txt onPress={() => void Linking.openURL('https://www.geckoterminal.com')} tone="lime" variant="small">
+          <Txt onPress={() => void Linking.openURL('https://www.geckoterminal.com')} tone="link" variant="small">
             GeckoTerminal
           </Txt>
           . Trades settle on Solana devnet with test SOL.

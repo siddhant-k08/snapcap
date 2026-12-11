@@ -41,7 +41,7 @@ export function ShellUiThemeSwitcher() {
               justifyContent: 'center',
             }}
           >
-            <Ionicons color={isSelected ? colors.limeText : colors.muted} name={themeIcons[theme.name]} size={18} />
+            <Ionicons color={isSelected ? colors.ink : colors.muted} name={themeIcons[theme.name]} size={18} />
             <Txt tone={isSelected ? 'ink' : 'muted'} variant="label">
               {theme.label}
             </Txt>

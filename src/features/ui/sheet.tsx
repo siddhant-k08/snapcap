@@ -19,10 +19,10 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
         />
         <View
           style={{
-            backgroundColor: colors.surface,
+            backgroundColor: colors.bg,
             borderColor: colors.line,
-            borderTopLeftRadius: 32,
-            borderTopRightRadius: 32,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
             borderWidth: 1,
             maxHeight: '88%',
           }}
@@ -31,7 +31,7 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
             <View style={{ backgroundColor: colors.faint, borderRadius: 2, height: 4, opacity: 0.6, width: 40 }} />
           </View>
           <ScrollView
-            contentContainerStyle={{ gap: 14, padding: 22, paddingBottom: bottom + 28 }}
+            contentContainerStyle={{ gap: 14, padding: 18, paddingBottom: bottom + 28 }}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >

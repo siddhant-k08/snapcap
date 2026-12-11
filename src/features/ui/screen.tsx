@@ -24,19 +24,19 @@ export function Screen({
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
-          gap: 20,
+          gap: 14,
           paddingBottom: DOCK_HEIGHT + 32,
-          paddingHorizontal: 20,
+          paddingHorizontal: 18,
           paddingTop: top + 12,
         }}
         refreshControl={
           onRefresh ? (
             <RefreshControl
-              colors={[colors.lime]}
+              colors={[colors.ink]}
               onRefresh={onRefresh}
               progressBackgroundColor={colors.surface}
               refreshing={refreshing}
-              tintColor={colors.lime}
+              tintColor={colors.ink}
             />
           ) : undefined
         }
@@ -51,16 +51,7 @@ export function Screen({
 export function Card({ children, padded = true }: { children: ReactNode; padded?: boolean }) {
   const colors = useColors()
   return (
-    <View
-      style={{
-        backgroundColor: colors.surface,
-        borderColor: colors.line,
-        borderRadius: 24,
-        borderWidth: 1,
-        overflow: 'hidden',
-        padding: padded ? 18 : 0,
-      }}
-    >
+    <View style={{ backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden', padding: padded ? 14 : 0 }}>
       {children}
     </View>
   )

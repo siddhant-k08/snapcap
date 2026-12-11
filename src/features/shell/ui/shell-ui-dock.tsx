@@ -13,7 +13,7 @@ type IconName = ComponentProps<typeof Ionicons>['name']
 const TABS: { icon: [IconName, IconName]; label: string; name: string }[] = [
   { icon: ['wallet', 'wallet-outline'], label: 'Wallet', name: '(wallet)' },
   { icon: ['search', 'search-outline'], label: 'Search', name: 'search' },
-  { icon: ['scan', 'scan-outline'], label: 'Scan', name: 'scan' },
+  { icon: ['camera', 'camera-outline'], label: 'Scan', name: 'scan' },
   { icon: ['eye', 'eye-outline'], label: 'Spotted', name: 'spotted' },
   { icon: ['settings', 'settings-outline'], label: 'Settings', name: 'settings' },
 ]
@@ -27,23 +27,21 @@ export function ShellUiDock({ emitter, navigateToTab, state }: BottomTabBarProps
   return (
     <View
       pointerEvents="box-none"
-      style={{ bottom: Math.max(bottom, 12) + 4, left: 16, position: 'absolute', right: 16 }}
+      style={{ bottom: Math.max(bottom, 12) + 4, left: 12, position: 'absolute', right: 12 }}
     >
       <View
         style={{
           alignItems: 'center',
           backgroundColor: colors.surface,
-          borderColor: colors.line,
-          borderRadius: 34,
-          borderWidth: 1,
-          elevation: 12,
+          borderRadius: 18,
+          elevation: 8,
           flexDirection: 'row',
-          height: 68,
-          paddingHorizontal: 8,
+          height: 66,
+          paddingHorizontal: 6,
           shadowColor: '#000',
-          shadowOffset: { height: 8, width: 0 },
-          shadowOpacity: 0.3,
-          shadowRadius: 16,
+          shadowOffset: { height: 6, width: 0 },
+          shadowOpacity: 0.18,
+          shadowRadius: 12,
         }}
       >
         {TABS.map((tab) => {
@@ -71,16 +69,16 @@ export function ShellUiDock({ emitter, navigateToTab, state }: BottomTabBarProps
                 <View
                   style={{
                     alignItems: 'center',
-                    backgroundColor: colors.lime,
-                    borderColor: focused ? colors.ink : colors.lime,
-                    borderRadius: 30,
-                    borderWidth: 3,
-                    height: 58,
+                    backgroundColor: colors.accent,
+                    borderColor: focused ? colors.ink : colors.accent,
+                    borderRadius: 16,
+                    borderWidth: 2,
+                    height: 56,
                     justifyContent: 'center',
-                    width: 58,
+                    width: 56,
                   }}
                 >
-                  <Ionicons color={colors.onLime} name={focused ? 'aperture' : tab.icon[0]} size={focused ? 28 : 26} />
+                  <Ionicons color={colors.onAccent} name="camera-outline" size={26} />
                 </View>
               ) : (
                 <View style={{ alignItems: 'center', gap: 3 }}>
