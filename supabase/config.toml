@@ -27,3 +27,7 @@ verify_jwt = false
 [functions.spot]
 # Public: posts spots only for a valid session token; at most 20 per call, each within the last day.
 verify_jwt = false
+
+[functions.stake]
+# Public: builds transactions the wallet must still sign; amounts are capped and only the owner can unstake.
+verify_jwt = false

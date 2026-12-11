@@ -17,7 +17,7 @@ import { type Asset, type Prepared, type PreparedSell, PriceError, TradeError } 
 
 type Get = (path: string) => Promise<unknown>
 
-async function usdPrices(asset: Asset, get: Get) {
+export async function usdPrices(asset: Asset, get: Get) {
   const ids = asset.coinId ? `${asset.coinId},solana` : 'solana'
   const prices = (await get(`/simple/price?ids=${ids}&vs_currencies=usd`)) as Record<string, { usd?: number }>
   let assetUsd = asset.coinId ? prices[asset.coinId]?.usd : undefined
