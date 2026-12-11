@@ -51,7 +51,7 @@ function json(body: object, status = 200) {
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' }, status })
 }
 
-function readAsset(value: unknown): Asset | undefined {
+export function readAsset(value: unknown): Asset | undefined {
   if (!value || typeof value !== 'object') return undefined
   const { coinId, name, solanaMint, symbol } = value as Record<string, unknown>
   const validCoin = coinId === undefined || (typeof coinId === 'string' && ID.test(coinId))
