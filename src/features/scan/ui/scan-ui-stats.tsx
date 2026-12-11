@@ -8,30 +8,46 @@ import { useColors } from '@/features/ui/colors'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
 
-/** Market cap, volume and the rest in two columns, then the project's own site and X account. */
-export function ScanUiStats({ token }: { token: Pick<Candidate, 'coinId' | 'solanaMint'> }) {
+/** Token facts as a two-column table, then the project's own site and X account. */
+export function ScanUiStats({
+  extra = [],
+  token,
+}: {
+  /** Facts the sheet already knows from its own checks, after the market figures. */
+  extra?: { label: string; value: string }[]
+  token: Pick<Candidate, 'coinId' | 'solanaMint'>
+}) {
   const colors = useColors()
   const { data } = useStats(token)
-  if (!data) return null
-  const rows = statRows(data)
-  const links = statLinks(data)
+  // The all-time high sits under the chart instead.
+  const rows = [...(data ? statRows(data).filter((row) => row.label !== 'All-time high') : []), ...extra]
+  const links = data ? statLinks(data) : []
   if (!rows.length && !links.length) return null
 
   return (
     <View style={{ gap: 12 }}>
       {rows.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
+        <View style={{ columnGap: 18, flexDirection: 'row', flexWrap: 'wrap' }}>
           {rows.map((row) => (
             <View
               accessible
               key={row.label}
-              // The high carries a distance from it too, so it takes the whole line.
-              style={{ gap: 2, paddingRight: 12, width: row.label === 'All-time high' ? '100%' : '50%' }}
+              style={{
+                alignItems: 'center',
+                borderTopColor: colors.line,
+                borderTopWidth: 1,
+                flexBasis: '45%',
+                flexDirection: 'row',
+                flexGrow: 1,
+                gap: 6,
+                height: 40,
+                justifyContent: 'space-between',
+              }}
             >
-              <Txt tone="muted" variant="caption">
+              <Txt numberOfLines={1} tone="muted" variant="small">
                 {row.label}
               </Txt>
-              <Txt numberOfLines={1} variant="mono">
+              <Txt numberOfLines={1} style={{ fontSize: 14 }} variant="label">
                 {row.value}
               </Txt>
             </View>
@@ -48,8 +64,8 @@ export function ScanUiStats({ token }: { token: Pick<Candidate, 'coinId' | 'sola
               onPress={() => void Linking.openURL(link.url)}
               style={{
                 alignItems: 'center',
-                backgroundColor: colors.raised,
-                borderRadius: 14,
+                backgroundColor: colors.surface,
+                borderRadius: 10,
                 flexDirection: 'row',
                 gap: 6,
                 minHeight: 36,

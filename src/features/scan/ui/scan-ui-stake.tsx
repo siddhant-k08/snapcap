@@ -44,16 +44,7 @@ export function StakePanel({
   const amount = (value: bigint) => formatTokenAmount(Number(value) / 1e9)
 
   return (
-    <View
-      style={{
-        backgroundColor: colors.limeWash,
-        borderColor: colors.line,
-        borderRadius: 22,
-        borderWidth: 1,
-        gap: 12,
-        padding: 16,
-      }}
-    >
+    <View style={{ gap: 10 }}>
       {held > 0n ? (
         <>
           <Txt tone="muted" variant="small">
@@ -112,13 +103,13 @@ export function StakePanel({
       ) : null}
       {stake.data && !unstake.data ? (
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-          <Ionicons color={colors.mint} name="checkmark-circle" size={20} />
+          <Ionicons color={colors.gain} name="checkmark-circle" size={20} />
           <Txt style={{ flex: 1 }} variant="small">
             {`Staked ${amount(stake.data.units)} ${asset.symbol}. `}
             <Txt
               accessibilityRole="link"
               onPress={() => void Linking.openURL(explorerTx(stake.data.signature))}
-              tone="lime"
+              tone="link"
               variant="small"
             >
               View on Solana Explorer

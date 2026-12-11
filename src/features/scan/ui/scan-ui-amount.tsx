@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { TextInput, View } from 'react-native'
 
 import { formatTokenAmount, parseTokenAmount, sellUnits } from '@/features/market/estimate'
@@ -15,6 +16,62 @@ export function shareUnits(choice: Share, text: string, held: bigint, action: 's
   return 'units' in custom
     ? { error: undefined, units: custom.units }
     : { error: text ? custom.error : undefined, units: undefined }
+}
+
+/** Amount chips: selected means an ink ring, never the accent, which is kept for the button under them. */
+export function useChipStyle() {
+  const colors = useColors()
+  return (selected: boolean) => ({
+    alignItems: 'center' as const,
+    backgroundColor: colors.bg,
+    borderColor: selected ? colors.ink : colors.bg,
+    borderRadius: 10,
+    borderWidth: 1,
+    flex: 1,
+    height: 40,
+    justifyContent: 'center' as const,
+  })
+}
+
+/** What goes in and what comes out, side by side. */
+export function AmountBoxes({ from, to }: { from: [value: string, unit: string]; to: [value: string, unit: string] }) {
+  const colors = useColors()
+  const box = ([value, unit]: [string, string]) => (
+    <View
+      accessible
+      accessibilityLabel={`${value} ${unit}`}
+      style={{
+        alignItems: 'center',
+        backgroundColor: colors.bg,
+        borderRadius: 10,
+        flex: 1,
+        flexDirection: 'row',
+        gap: 6,
+        height: 52,
+        justifyContent: 'space-between',
+        paddingHorizontal: 12,
+      }}
+    >
+      <Txt
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        style={{ flexShrink: 1, fontSize: 22, lineHeight: 28 }}
+        variant="mono"
+      >
+        {value}
+      </Txt>
+      <Txt numberOfLines={1} tone="muted" variant="small">
+        {unit}
+      </Txt>
+    </View>
+  )
+  return (
+    <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+      {box(from)}
+      <Ionicons color={colors.muted} name="arrow-forward" size={16} />
+      {box(to)}
+    </View>
+  )
 }
 
 /** 25%, 50%, All or a typed amount of a token you hold. */
@@ -42,16 +99,7 @@ export function ShareAmountPicker({
   text: string
 }) {
   const colors = useColors()
-  const chip = (selected: boolean) => ({
-    alignItems: 'center' as const,
-    backgroundColor: selected ? colors.lime : 'transparent',
-    borderColor: selected ? colors.lime : colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flex: 1,
-    height: 38,
-    justifyContent: 'center' as const,
-  })
+  const chip = useChipStyle()
 
   return (
     <>
@@ -66,7 +114,7 @@ export function ShareAmountPicker({
             onPress={() => onChoice(percent)}
             style={chip(choice === percent)}
           >
-            <Txt style={{ color: choice === percent ? colors.onLime : colors.ink, fontSize: 13 }} variant="mono">
+            <Txt style={{ color: colors.ink, fontSize: 13 }} variant="mono">
               {percent === 100 ? 'All' : `${percent}%`}
             </Txt>
           </Press>
@@ -79,7 +127,7 @@ export function ShareAmountPicker({
           onPress={() => onChoice('custom')}
           style={[chip(choice === 'custom'), { flex: 1.3 }]}
         >
-          <Txt style={{ color: choice === 'custom' ? colors.onLime : colors.ink, fontSize: 13 }} variant="label">
+          <Txt style={{ color: colors.ink, fontSize: 13 }} variant="label">
             Custom
           </Txt>
         </Press>
@@ -89,7 +137,7 @@ export function ShareAmountPicker({
           <View
             style={{
               alignItems: 'center',
-              backgroundColor: colors.surface,
+              backgroundColor: colors.bg,
               borderColor: error ? colors.loss : colors.line,
               borderRadius: 14,
               borderWidth: 1,
@@ -108,7 +156,7 @@ export function ShareAmountPicker({
               onFocus={onFocusAmount}
               placeholder={formatTokenAmount(Number(held / 2n) / 1e9)}
               placeholderTextColor={colors.faint}
-              style={{ color: colors.ink, flex: 1, fontFamily: FONT.mono, fontSize: 17, padding: 0 }}
+              style={{ color: colors.ink, flex: 1, fontFamily: FONT.medium, fontSize: 17, padding: 0 }}
               value={text}
             />
             <Txt tone="muted" variant="mono">

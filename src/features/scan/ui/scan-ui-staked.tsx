@@ -52,13 +52,13 @@ export function UnstakeResult({ unstake }: { unstake: ReturnType<typeof useUnsta
         : ''
     return (
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-        <Ionicons color={colors.mint} name="checkmark-circle" size={20} />
+        <Ionicons color={colors.gain} name="checkmark-circle" size={20} />
         <Txt style={{ flex: 1 }} variant="small">
           {`Back in your wallet: ${formatTokenAmount(Number(done.amount) / 1e9)} ${done.symbol}${reward}. `}
           <Txt
             accessibilityRole="link"
             onPress={() => void Linking.openURL(explorerTx(done.signature))}
-            tone="lime"
+            tone="link"
             variant="small"
           >
             View on Solana Explorer

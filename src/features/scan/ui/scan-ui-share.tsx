@@ -12,7 +12,7 @@ import { formatUsd } from '@/features/scan/ui/format'
 import { Sparkline } from '@/features/scan/ui/sparkline'
 import { Avatar } from '@/features/ui/avatar'
 import { Brackets } from '@/features/ui/brackets'
-import { useColors } from '@/features/ui/colors'
+import { dark, useColors } from '@/features/ui/colors'
 import { Mark } from '@/features/ui/mark'
 import { Press } from '@/features/ui/press'
 import { Txt } from '@/features/ui/text'
@@ -30,17 +30,16 @@ interface CardProps {
 
 /** The card itself: always the dark field card, whatever the app theme, so a shared find looks the same everywhere. */
 function Card({ closes, lookalikes, price, token, verdict }: CardProps) {
-  const colors = useColors()
   const change = cardChange(price.change24h)
   const trust = cardVerdict(verdict, lookalikes)
 
   return (
-    <View style={{ backgroundColor: colors.hero, height: WIDTH * 1.25, padding: 10, width: WIDTH }}>
-      <Brackets color={colors.lime} inset={4}>
+    <View style={{ backgroundColor: dark.surface, height: WIDTH * 1.25, padding: 10, width: WIDTH }}>
+      <Brackets color={dark.ink} inset={4}>
         <View style={{ gap: 18, height: WIDTH * 1.25 - 20, padding: 22 }}>
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-            <Mark size={22} />
-            <Txt style={{ color: colors.onHero }} variant="label">
+            <Mark size={22} tone={dark} />
+            <Txt style={{ color: dark.ink }} variant="label">
               Snapcap
             </Txt>
           </View>
@@ -48,19 +47,19 @@ function Card({ closes, lookalikes, price, token, verdict }: CardProps) {
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
             <Avatar image={token.image} size={52} symbol={token.symbol} />
             <View style={{ flex: 1 }}>
-              <Txt numberOfLines={1} style={{ color: colors.onHero }} variant="heading">
+              <Txt numberOfLines={1} style={{ color: dark.ink }} variant="heading">
                 {token.name}
               </Txt>
-              <Txt style={{ color: colors.heroMuted }}>{token.symbol}</Txt>
+              <Txt style={{ color: dark.muted }}>{token.symbol}</Txt>
             </View>
           </View>
 
           <View style={{ gap: 2 }}>
-            <Txt numberOfLines={1} style={{ color: colors.onHero, fontSize: 40, lineHeight: 46 }} variant="monoLarge">
+            <Txt numberOfLines={1} style={{ color: dark.ink, fontSize: 40, lineHeight: 46 }} variant="monoLarge">
               {formatUsd(price.usd)}
             </Txt>
             {change ? (
-              <Txt style={{ color: (price.change24h ?? 0) >= 0 ? colors.lime : '#FF8A80' }} variant="mono">
+              <Txt style={{ color: (price.change24h ?? 0) >= 0 ? dark.gain : dark.loss }} variant="mono">
                 {change}
               </Txt>
             ) : null}
@@ -72,16 +71,16 @@ function Card({ closes, lookalikes, price, token, verdict }: CardProps) {
           {trust ? (
             <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
               <Ionicons
-                color={verdict === 'Original' ? colors.lime : colors.heroMuted}
+                color={verdict === 'Original' ? dark.gain : dark.muted}
                 name={verdict === 'Original' ? 'shield-checkmark' : verdict === 'Lookalike' ? 'warning' : 'help-circle'}
                 size={18}
               />
-              <Txt style={{ color: colors.onHero, flex: 1 }} variant="small">
+              <Txt style={{ color: dark.ink, flex: 1 }} variant="small">
                 {trust}
               </Txt>
             </View>
           ) : null}
-          <Txt style={{ color: colors.heroMuted }} variant="caption">
+          <Txt style={{ color: dark.muted }} variant="caption">
             Live price from CoinGecko. Spotted with Snapcap on Solana.
           </Txt>
         </View>
@@ -122,8 +121,8 @@ export function ScanUiShare(props: CardProps) {
         onPress={() => void share()}
         style={{
           alignItems: 'center',
-          backgroundColor: colors.raised,
-          borderRadius: 22,
+          backgroundColor: colors.surface,
+          borderRadius: 12,
           height: 44,
           justifyContent: 'center',
           opacity: busy ? 0.5 : 1,

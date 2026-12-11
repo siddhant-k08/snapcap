@@ -21,7 +21,7 @@ import { quoteLine, swapUrl } from '@/features/market/jupiter'
 import type { Candidate } from '@/features/market/resolve'
 import { positionsFor } from '@/features/market/stake'
 import { formatUsd } from '@/features/scan/ui/format'
-import { type Share, ShareAmountPicker, shareUnits } from '@/features/scan/ui/scan-ui-amount'
+import { AmountBoxes, type Share, ShareAmountPicker, shareUnits, useChipStyle } from '@/features/scan/ui/scan-ui-amount'
 import { StakePanel } from '@/features/scan/ui/scan-ui-stake'
 import { explorerTx } from '@/features/scan/ui/scan-ui-staked'
 import { Button } from '@/features/ui/button'
@@ -53,28 +53,14 @@ function BuyPanel({
   const sol = (value: bigint) => String(Number(value) / 1e9)
   const mainnet = useJupiterQuote(asset.solanaMint, lamports).data
 
-  const chip = (selected: boolean) => ({
-    alignItems: 'center' as const,
-    backgroundColor: selected ? colors.lime : 'transparent',
-    borderColor: selected ? colors.lime : colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flex: 1,
-    height: 38,
-    justifyContent: 'center' as const,
-  })
+  const chip = useChipStyle()
 
   return (
-    <View
-      style={{
-        backgroundColor: colors.limeWash,
-        borderColor: colors.line,
-        borderRadius: 22,
-        borderWidth: 1,
-        gap: 12,
-        padding: 16,
-      }}
-    >
+    <View style={{ gap: 10 }}>
+      <AmountBoxes
+        from={[lamports === undefined ? '…' : sol(lamports), 'SOL']}
+        to={[preview ? formatTokenAmount(preview.amount) : '…', asset.symbol]}
+      />
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6 }}>
         {BUY_OPTIONS.map((option) => {
           const selected = option === choice
@@ -91,7 +77,7 @@ function BuyPanel({
               }}
               style={chip(selected)}
             >
-              <Txt style={{ color: selected ? colors.onLime : colors.ink, fontSize: 12 }} variant="mono">
+              <Txt style={{ color: colors.ink, fontSize: 12 }} variant="mono">
                 {sol(option)}
               </Txt>
             </Press>
@@ -108,7 +94,7 @@ function BuyPanel({
           }}
           style={[chip(choice === 'custom'), { flex: 1.3 }]}
         >
-          <Txt style={{ color: choice === 'custom' ? colors.onLime : colors.ink, fontSize: 13 }} variant="label">
+          <Txt style={{ color: colors.ink, fontSize: 13 }} variant="label">
             Custom
           </Txt>
         </Press>
@@ -118,7 +104,7 @@ function BuyPanel({
           <View
             style={{
               alignItems: 'center',
-              backgroundColor: colors.surface,
+              backgroundColor: colors.bg,
               borderColor: custom && 'error' in custom && customText ? colors.loss : colors.line,
               borderRadius: 14,
               borderWidth: 1,
@@ -140,7 +126,7 @@ function BuyPanel({
               }}
               placeholder="0.02"
               placeholderTextColor={colors.faint}
-              style={{ color: colors.ink, flex: 1, fontFamily: FONT.mono, fontSize: 17, padding: 0 }}
+              style={{ color: colors.ink, flex: 1, fontFamily: FONT.medium, fontSize: 17, padding: 0 }}
               value={customText}
             />
             <Txt tone="muted" variant="mono">
@@ -151,44 +137,6 @@ function BuyPanel({
             {custom && 'error' in custom && customText ? custom.error : 'Any amount from 0.001 to 0.05 SOL.'}
           </Txt>
         </View>
-      ) : null}
-      <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt tone="muted" variant="small">
-            You pay
-          </Txt>
-          <Txt variant="mono">{lamports === undefined ? '…' : `${sol(lamports)} SOL`}</Txt>
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt tone="muted" variant="small">
-            You get about
-          </Txt>
-          <Txt variant="mono">{preview ? `${formatTokenAmount(preview.amount)} ${asset.symbol}` : '…'}</Txt>
-        </View>
-        {preview ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Txt tone="muted" variant="small">
-              Worth
-            </Txt>
-            <Txt tone="muted" variant="mono">
-              {formatUsd(preview.usd)}
-            </Txt>
-          </View>
-        ) : null}
-      </View>
-      {mainnet && lamports !== undefined && asset.solanaMint ? (
-        <Txt tone="muted" variant="caption">
-          {`${quoteLine({ ...mainnet, lamports, symbol: asset.symbol })} `}
-          <Txt
-            accessibilityHint="Opens Jupiter in your browser. Nothing is signed here."
-            accessibilityRole="link"
-            onPress={() => void Linking.openURL(swapUrl(asset.solanaMint!))}
-            tone="lime"
-            variant="caption"
-          >
-            Open in Jupiter
-          </Txt>
-        </Txt>
       ) : null}
       <Button
         busy={buy.isPending}
@@ -205,9 +153,23 @@ function BuyPanel({
         onPress={() => lamports !== undefined && buy.mutate(lamports)}
         size="lg"
       />
+      {mainnet && lamports !== undefined && asset.solanaMint ? (
+        <Txt tone="muted" variant="caption">
+          {`${quoteLine({ ...mainnet, lamports, symbol: asset.symbol })} `}
+          <Txt
+            accessibilityHint="Opens Jupiter in your browser. Nothing is signed here."
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(swapUrl(asset.solanaMint!))}
+            tone="link"
+            variant="caption"
+          >
+            Open in Jupiter
+          </Txt>
+        </Txt>
+      ) : null}
       {buy.data ? (
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-          <Ionicons color={colors.mint} name="checkmark-circle" size={20} />
+          <Ionicons color={colors.gain} name="checkmark-circle" size={20} />
           <Txt style={{ flex: 1 }} variant="small">
             {`Bought ${formatTokenAmount(buy.data.amount)} ${asset.symbol}. `}
             <Txt
@@ -215,7 +177,7 @@ function BuyPanel({
               onPress={() =>
                 void Linking.openURL(`https://explorer.solana.com/tx/${buy.data.signature}?cluster=devnet`)
               }
-              tone="lime"
+              tone="link"
               variant="small"
             >
               View on Solana Explorer
@@ -228,7 +190,7 @@ function BuyPanel({
         </Txt>
       ) : null}
       <Txt tone="muted" variant="caption">
-        Devnet mirror market: real prices, test settlement. The final amount uses the price at the moment you buy.
+        {preview ? `About ${formatUsd(preview.usd)}. ` : ''}Devnet mirror market: real prices, test settlement.
       </Txt>
     </View>
   )
@@ -258,25 +220,14 @@ function SellPanel({
   // Everything sold: show the receipt instead of a panel for selling nothing.
   if (sell.data && held === 0n) {
     return (
-      <View
-        style={{
-          alignItems: 'center',
-          backgroundColor: colors.limeWash,
-          borderColor: colors.line,
-          borderRadius: 22,
-          borderWidth: 1,
-          flexDirection: 'row',
-          gap: 10,
-          padding: 16,
-        }}
-      >
-        <Ionicons color={colors.mint} name="checkmark-circle" size={22} />
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+        <Ionicons color={colors.gain} name="checkmark-circle" size={22} />
         <Txt style={{ flex: 1 }} variant="small">
           {`Sold all your ${asset.symbol} for ${formatTokenAmount(Number(sell.data.lamports) / 1e9)} SOL. `}
           <Txt
             accessibilityRole="link"
             onPress={() => void Linking.openURL(explorerTx(sell.data.signature))}
-            tone="lime"
+            tone="link"
             variant="small"
           >
             View on Solana Explorer
@@ -287,16 +238,11 @@ function SellPanel({
   }
 
   return (
-    <View
-      style={{
-        backgroundColor: colors.limeWash,
-        borderColor: colors.line,
-        borderRadius: 22,
-        borderWidth: 1,
-        gap: 12,
-        padding: 16,
-      }}
-    >
+    <View style={{ gap: 10 }}>
+      <AmountBoxes
+        from={[units === undefined ? '…' : amount(units), asset.symbol]}
+        to={[preview ? formatTokenAmount(preview.sol) : '…', 'SOL']}
+      />
       <Txt tone="muted" variant="small">
         {`You hold ${amount(held)} ${asset.symbol}`}
       </Txt>
@@ -318,30 +264,6 @@ function SellPanel({
         symbol={asset.symbol}
         text={customText}
       />
-      <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt tone="muted" variant="small">
-            You sell
-          </Txt>
-          <Txt variant="mono">{units === undefined ? '…' : `${amount(units)} ${asset.symbol}`}</Txt>
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt tone="muted" variant="small">
-            You get about
-          </Txt>
-          <Txt variant="mono">{preview ? `${formatTokenAmount(preview.sol)} SOL` : '…'}</Txt>
-        </View>
-        {preview ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Txt tone="muted" variant="small">
-              Worth
-            </Txt>
-            <Txt tone="muted" variant="mono">
-              {formatUsd(preview.usd)}
-            </Txt>
-          </View>
-        ) : null}
-      </View>
       <Button
         busy={sell.isPending}
         disabled={units === undefined}
@@ -357,13 +279,13 @@ function SellPanel({
       />
       {sell.data ? (
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-          <Ionicons color={colors.mint} name="checkmark-circle" size={20} />
+          <Ionicons color={colors.gain} name="checkmark-circle" size={20} />
           <Txt style={{ flex: 1 }} variant="small">
             {`Sold for ${formatTokenAmount(Number(sell.data.lamports) / 1e9)} SOL. `}
             <Txt
               accessibilityRole="link"
               onPress={() => void Linking.openURL(explorerTx(sell.data.signature))}
-              tone="lime"
+              tone="link"
               variant="small"
             >
               View on Solana Explorer
@@ -376,7 +298,8 @@ function SellPanel({
         </Txt>
       ) : null}
       <Txt tone="muted" variant="caption">
-        Selling burns your devnet copy and pays test SOL at the live price, up to 0.25 SOL a sale.
+        {preview ? `About ${formatUsd(preview.usd)}. ` : ''}Selling burns your devnet copy and pays test SOL, up to 0.25
+        SOL a sale.
       </Txt>
     </View>
   )
@@ -394,6 +317,7 @@ export function TradePanel({
   initialSide?: Side
   onFocusAmount: () => void
 }) {
+  const colors = useColors()
   const holding = holdingFor(useHoldings().data?.holdings ?? [], asset)
   const held = holding ? BigInt(holding.units) : 0n
   const stakes = usePositions().data
@@ -410,8 +334,8 @@ export function TradePanel({
   ]
 
   return (
-    <View style={{ gap: 10 }}>
-      {options.length > 1 ? <Segmented onChange={setSide} options={options} value={side} /> : null}
+    <View style={{ backgroundColor: colors.surface, borderRadius: 16, gap: 10, padding: 12 }}>
+      {options.length > 1 ? <Segmented inset onChange={setSide} options={options} value={side} /> : null}
       {side === 'sell' ? (
         <SellPanel asset={asset} assetUsd={assetUsd} held={held} onFocusAmount={onFocusAmount} />
       ) : side === 'stake' ? (

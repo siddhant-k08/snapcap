@@ -12,11 +12,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { formatAge, formatCompactUsd, verdict, type Verdict } from '@/features/market/asset'
-import { CHECKED, useAssetDetails } from '@/features/market/data-access/use-asset-details'
+import { CHECKED, useAssetDetails, useStats } from '@/features/market/data-access/use-asset-details'
 import { useMarket } from '@/features/market/data-access/use-market'
 import { useRecordScan } from '@/features/market/data-access/use-spotted'
-import { type Ranked, trustFactors } from '@/features/market/rank'
+import type { Ranked } from '@/features/market/rank'
 import { type Candidate, withMint } from '@/features/market/resolve'
+import { statRows } from '@/features/market/stats'
 import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiShare } from '@/features/scan/ui/scan-ui-share'
@@ -50,7 +51,7 @@ function TokenRow({ isOriginal, name, token }: { isOriginal: boolean; name: stri
         <Txt numberOfLines={1} variant="label">
           {name}
           {isOriginal ? (
-            <Txt tone="lime" variant="label">
+            <Txt tone="link" variant="label">
               {'  Original'}
             </Txt>
           ) : null}
@@ -62,47 +63,6 @@ function TokenRow({ isOriginal, name, token }: { isOriginal: boolean; name: stri
       <Txt tone="muted" variant="mono" style={{ fontSize: 13 }}>
         {formatCompactUsd(token.liquidityUsd)}
       </Txt>
-    </View>
-  )
-}
-
-/** Liquidity, age and holder spread for one token, as the ranking sees them. */
-function TrustBars({ token }: { token: Ranked }) {
-  const colors = useColors()
-  const factors = trustFactors(token)
-  const rows: [string, number, string][] = [
-    ['Liquidity', factors.liquidity, formatCompactUsd(token.liquidityUsd)],
-    ['Age', factors.age, token.createdAt ? `${formatAge(token.createdAt)} old` : 'Unknown'],
-    [
-      'Holders',
-      factors.holders,
-      token.top10Percent === undefined ? 'Unknown' : `Top 10 hold ${Math.round(token.top10Percent)}%`,
-    ],
-  ]
-
-  return (
-    <View style={{ gap: 10 }}>
-      {rows.map(([label, value, detail]) => (
-        <View key={label} style={{ gap: 4 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Txt tone="muted" variant="small">
-              {label}
-            </Txt>
-            <Txt tone="muted" variant="caption">
-              {detail}
-            </Txt>
-          </View>
-          <View style={{ backgroundColor: colors.raised, borderRadius: 3, height: 6, overflow: 'hidden' }}>
-            <View
-              style={{
-                backgroundColor: value >= 0.66 ? colors.gain : value >= 0.33 ? colors.warn : colors.loss,
-                height: 6,
-                width: `${Math.max(4, Math.round(value * 100))}%`,
-              }}
-            />
-          </View>
-        </View>
-      ))}
     </View>
   )
 }
@@ -167,6 +127,20 @@ export function ScanUiSheet({
   const [showLookalikes, setShowLookalikes] = useState(false)
   const scroll = useRef<ScrollViewInstance>(null)
   const buyY = useRef(0)
+  const stats = useStats(best).data
+  const high = stats ? statRows(stats).find((row) => row.label === 'All-time high')?.value : undefined
+  const facts =
+    ownToken && query.kind !== 'asset'
+      ? [
+          { label: 'Liquidity', value: formatCompactUsd(ownToken.liquidityUsd) },
+          { label: 'Age', value: ownToken.createdAt ? formatAge(ownToken.createdAt) : 'Unknown' },
+          {
+            label: 'Top 10 hold',
+            value: ownToken.top10Percent === undefined ? 'Unknown' : `${Math.round(ownToken.top10Percent)}%`,
+          },
+          { label: 'Lookalikes', value: lookalikes ? `${lookalikes}, ${riskyChecked} risky` : 'None found' },
+        ]
+      : []
 
   return (
     <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent transparent visible>
@@ -178,10 +152,10 @@ export function ScanUiSheet({
         />
         <View
           style={{
-            backgroundColor: colors.surface,
+            backgroundColor: colors.bg,
             borderColor: colors.line,
-            borderTopLeftRadius: 32,
-            borderTopRightRadius: 32,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
             borderWidth: 1,
             maxHeight: '88%',
           }}
@@ -192,18 +166,39 @@ export function ScanUiSheet({
           <ScrollView
             keyboardShouldPersistTaps="handled"
             ref={scroll}
-            contentContainerStyle={{ gap: 14, padding: 22, paddingBottom: bottom + 28 }}
+            contentContainerStyle={{ gap: 12, padding: 18, paddingBottom: bottom + 28, paddingTop: 12 }}
             showsVerticalScrollIndicator={false}
           >
-            <View style={{ alignItems: 'center', flexDirection: 'row', gap: 14 }}>
-              <Avatar image={best.image} size={52} symbol={best.symbol} />
+            <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+              <Press
+                accessibilityLabel="Close"
+                accessibilityRole="button"
+                onPress={onClose}
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: colors.surface,
+                  borderRadius: 12,
+                  height: 44,
+                  justifyContent: 'center',
+                  width: 44,
+                }}
+              >
+                <Ionicons color={colors.ink} name="chevron-down" size={20} />
+              </Press>
+              <Avatar image={best.image} size={36} symbol={best.symbol} />
               <View style={{ flex: 1 }}>
-                <Txt numberOfLines={1} variant="title">
+                <Txt numberOfLines={1} variant="label">
                   {best.name}
                 </Txt>
-                <Txt tone="muted">
+                <Txt numberOfLines={1} tone="muted" variant="caption">
                   {best.symbol}
-                  {best.issuer ? ` by ${best.issuer}` : ''}
+                  {best.issuer
+                    ? ` by ${best.issuer}`
+                    : own?.label === 'Original'
+                      ? lookalikes
+                        ? `, original of ${lookalikes + 1}`
+                        : ', original'
+                      : ''}
                 </Txt>
               </View>
               {price?.usd !== undefined ? (
@@ -218,71 +213,28 @@ export function ScanUiSheet({
             </View>
 
             <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10 }}>
-              <Txt variant="monoLarge">{price?.usd === undefined && isPending ? '…' : formatUsd(price?.usd)}</Txt>
+              <Txt adjustsFontSizeToFit numberOfLines={1} style={{ flexShrink: 1 }} variant="monoLarge">
+                {price?.usd === undefined && isPending ? '…' : formatUsd(price?.usd)}
+              </Txt>
               {change ? (
                 <Txt tone={(price?.change24h ?? 0) >= 0 ? 'gain' : 'loss'} variant="mono">
-                  {change} 24h
+                  {`${(price?.change24h ?? 0) >= 0 ? '▲' : '▼'} ${change.replace(/^[+-]/, '')}`}
                 </Txt>
               ) : null}
             </View>
-            {chart.data && chart.data.length > 1 ? (
-              <View style={{ gap: 2 }}>
-                <Sparkline closes={chart.data} />
-                <Txt tone="faint" variant="caption">
-                  Last 7 days
+
+            {/* A warning comes before the button it is warning about. */}
+            {query.kind !== 'asset' && own && own.label !== 'Original' ? (
+              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+                <Ionicons
+                  color={own.label === 'Lookalike' ? colors.warn : colors.muted}
+                  name={VERDICT_ICON[own.label]}
+                  size={20}
+                />
+                <Txt style={{ flex: 1 }} tone={own.label === 'Lookalike' ? 'warn' : 'muted'} variant="small">
+                  {[own.label, ...own.reasons].join(', ')}
                 </Txt>
               </View>
-            ) : null}
-            <ScanUiStats token={best} />
-            {query.kind === 'asset' ? (
-              <>
-                <Pill tone="lime">Tokenized real-world asset</Pill>
-                <SectionTitle>{`${candidates?.length ?? 0} tokenized versions`}</SectionTitle>
-                {(candidates ?? []).map((c) => (
-                  <View
-                    key={c.coinId ?? c.solanaMint}
-                    style={{
-                      alignItems: 'center',
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      paddingVertical: 4,
-                    }}
-                  >
-                    <Txt numberOfLines={1} style={{ flex: 1 }} variant="label">
-                      {c.symbol} · {c.issuer ?? c.name}
-                    </Txt>
-                    <Txt tone={c.solanaMint ? 'mint' : 'muted'} variant="caption">
-                      {c.solanaMint ? 'On Solana' : 'Other chains'}
-                    </Txt>
-                  </View>
-                ))}
-              </>
-            ) : report.isPending ? (
-              <Txt tone="muted">Checking liquidity, age and holders…</Txt>
-            ) : own ? (
-              <>
-                <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
-                  <Ionicons
-                    color={
-                      own.label === 'Original' ? colors.gain : own.label === 'Lookalike' ? colors.warn : colors.muted
-                    }
-                    name={VERDICT_ICON[own.label]}
-                    size={26}
-                  />
-                  <Txt variant="heading">{own.label}</Txt>
-                  {lookalikes > 0 ? (
-                    <Txt style={{ flex: 1 }} tone="muted" variant="small">
-                      {`${plural(lookalikes, 'lookalike')}, ${riskyChecked} risky`}
-                    </Txt>
-                  ) : null}
-                </View>
-                {own.reasons.length ? (
-                  <Txt tone="loss" variant="small">
-                    {own.reasons.join(', ')}
-                  </Txt>
-                ) : null}
-                {ownToken ? <TrustBars token={ownToken} /> : null}
-              </>
             ) : null}
 
             {price?.usd ? (
@@ -298,6 +250,52 @@ export function ScanUiSheet({
                   onFocusAmount={() => scroll.current?.scrollTo({ animated: true, y: Math.max(0, buyY.current - 12) })}
                 />
               </View>
+            ) : null}
+
+            {chart.data && chart.data.length > 1 ? (
+              <View style={{ gap: 2 }}>
+                <Sparkline closes={chart.data} />
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Txt tone="muted" variant="caption">
+                    Last 7 days
+                  </Txt>
+                  {high ? <Txt tone="muted" variant="caption">{`All-time high ${high}`}</Txt> : null}
+                </View>
+              </View>
+            ) : high ? (
+              <Txt tone="muted" variant="caption">{`All-time high ${high}`}</Txt>
+            ) : null}
+
+            {query.kind !== 'asset' && report.isPending ? (
+              <Txt tone="muted" variant="small">
+                Checking liquidity, age and holders…
+              </Txt>
+            ) : null}
+            <ScanUiStats extra={facts} token={best} />
+
+            {query.kind === 'asset' ? (
+              <>
+                <Pill tone="ink">Tokenized real-world asset</Pill>
+                <SectionTitle>{`${candidates?.length ?? 0} tokenized versions`}</SectionTitle>
+                {(candidates ?? []).map((c) => (
+                  <View
+                    key={c.coinId ?? c.solanaMint}
+                    style={{
+                      alignItems: 'center',
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      paddingVertical: 4,
+                    }}
+                  >
+                    <Txt numberOfLines={1} style={{ flex: 1 }} variant="label">
+                      {c.symbol} · {c.issuer ?? c.name}
+                    </Txt>
+                    <Txt tone={c.solanaMint ? 'gain' : 'muted'} variant="caption">
+                      {c.solanaMint ? 'On Solana' : 'Other chains'}
+                    </Txt>
+                  </View>
+                ))}
+              </>
             ) : null}
 
             {query.kind !== 'asset' && lookalikes > 0 && ranked.length ? (
