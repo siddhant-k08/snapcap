@@ -1,33 +1,32 @@
 # Snapcap
 
-An Android app where you point your camera at something and it tells you what its market is.
+Snapcap is an Android app. You point the camera at something and it shows you the market for it.
 
 I built it for the Long Tail hackathon (CoinGecko API x Superteam), in the Solana Mobile track. The idea came from
-scrolling X: someone posts `$WIF`, and to find out what that actually is you have to copy it, open another app, search,
-and then work out which of the 30 tokens called WIF is the real one. Snapcap does that in one look.
+scrolling X. Someone posts `$WIF`, and to find out what that is you copy it, open another app, search, and then try to
+work out which of the 30 tokens called WIF is the real one. I wanted that to take one look at the screen.
 
 ![Screens from the app](docs/redesign.png)
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/scan.gif" width="260" alt="Scanning a screen of tickers, then opening a token"><br>Scan a screen, tap a tag</td>
-    <td align="center"><img src="docs/buy.gif" width="260" alt="Buying a token and approving it in the wallet"><br>Buy, approve in your wallet</td>
-    <td align="center"><img src="docs/stake.gif" width="260" alt="Staking part of a holding"><br>Stake what you hold</td>
-  </tr>
-</table>
+<p>
+  <img src="docs/scan.gif" width="260" alt="Scanning a screen of tickers, then opening a token">
+  <img src="docs/buy.gif" width="260" alt="Buying a token and approving it in the wallet">
+  <img src="docs/stake.gif" width="260" alt="Staking part of a holding">
+</p>
 
-*These clips were recorded on an Android emulator, which can only point its camera at a still image. On a real phone the scanner reads text live as you move the camera, and it works the same way a finished app would.*
+The clips above are from an Android emulator, whose camera can only look at a still image. On a real phone the scanner
+reads the text live as you move the camera.
 
-Everything runs on Solana devnet with test SOL. There's no real money in it anywhere.
+Everything runs on Solana devnet with test SOL, so there's no real money in it anywhere.
 
 ## What it does
 
 Point the Scan tab at a tweet, a screen or a piece of paper and it reads tickers, coin names and Solana addresses as
 you move the phone, and hangs a little price tag under each one. Everything it finds also drops into a list at the
 bottom, so you can look away and still tap back into it. For things without text, like a sneaker, a meme or a gold bar,
-you tap the shutter and it works out what you're looking at. A Nike shoe turns into tokenized Nike stock, a dog in a
-knitted hat turns into WIF, a gold bar turns into PAXG. You can also share a screenshot to Snapcap from any app and it
-opens straight to the token, or just look things up in the Search tab.
+you tap the shutter and it works out what you're looking at. A Nike shoe comes back as tokenized Nike stock and a dog in
+a knitted hat as WIF. You can also share a screenshot to Snapcap from any app and it opens straight to the token, or
+look things up in the Search tab.
 
 Tapping a tag opens the token: price, today's move, the trade box right under it, then a week of chart, the market
 figures, and whether it's the original or a lookalike. That last part was the bit I cared about most. For any Solana
@@ -75,7 +74,7 @@ the mainnet comparison quote, which comes from Jupiter.
   `/tokens/{address}` and `/tokens/{address}/info` give price, liquidity, holder spread and GeckoTerminal's trust score
   for the lookalike check, `/tokens/{address}/pools` gives each token's age, and `/pools/{address}/ohlcv` draws the
   7-day charts.
-- The devnet buy, sell and stake are all priced at the live CoinGecko rate, so what you get matches the real market.
+- The devnet buy, sell and stake are all priced at the live CoinGecko rate.
 
 The proxy only allows the paths the app uses and caches each one for one to sixty minutes in Postgres. Attribution to
 CoinGecko and GeckoTerminal sits wherever the data shows.
@@ -93,7 +92,7 @@ CoinGecko and GeckoTerminal sits wherever the data shows.
 - On a Seeker, your `.skr` name replaces your address in the feed (always next to the short address, since anyone can
   send you a name), and wallets holding a Seeker Genesis Token get a badge. Both use Solana Mobile's own packages
   (`@solana-mobile/skr-domain` and `@solana-mobile/skr-genesis-token`). Search finds people by `.skr` name too.
-- It's built around the phone itself: the camera, on-device text recognition, and the Android share sheet.
+- The camera, text recognition and share sheet are all the phone's own.
 
 ## How it works
 
