@@ -15,7 +15,7 @@ export function WalletFeatureConnected({ account }: { account: WalletAccount }) 
   const colors = useColors()
 
   return (
-    <View style={{ gap: 22 }}>
+    <View style={{ gap: 14 }}>
       <WalletFeatureAccount account={account} />
       <WalletFeatureBalance account={account} />
       <WalletFeatureHoldings />

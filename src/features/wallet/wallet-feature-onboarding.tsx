@@ -4,10 +4,9 @@ import { type ComponentProps, useState } from 'react'
 import { View } from 'react-native'
 
 import { useColors } from '@/features/ui/colors'
-import { LABEL_WIDTH, ScanUiLabel } from '@/features/scan/ui/scan-ui-label'
-import { Brackets } from '@/features/ui/brackets'
+import { useTrendingCoins } from '@/features/search/use-search'
+import { formatChange, formatUsd } from '@/features/scan/ui/format'
 import { Mark } from '@/features/ui/mark'
-import { Pill } from '@/features/ui/pill'
 import { Reveal } from '@/features/ui/reveal'
 import { Txt } from '@/features/ui/text'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
@@ -17,15 +16,57 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 
-const STEPS: { body: string; icon: IconName; title: string }[] = [
-  { body: 'A sneaker, a tweet, a ticker or a token address.', icon: 'scan-outline', title: 'Point at anything' },
-  {
-    body: 'Live CoinGecko prices, and which lookalikes to avoid.',
-    icon: 'shield-checkmark-outline',
-    title: 'See the real market',
-  },
-  { body: 'Buy it on Solana devnet with free test SOL.', icon: 'flash-outline', title: 'Buy in one tap' },
+const FEATURES: { icon: IconName; label: string }[] = [
+  { icon: 'scan-outline', label: 'Scan anything' },
+  { icon: 'shield-outline', label: 'Skip the copies' },
+  { icon: 'flash-outline', label: 'Buy and stake' },
 ]
+
+/** What is moving right now, so the first screen already shows real prices. */
+function Trending() {
+  const colors = useColors()
+  const rows = useTrendingCoins().data?.slice(0, 4)
+  if (!rows?.length) return null
+  return (
+    <View style={{ backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 6, paddingTop: 12 }}>
+        <Txt tone="muted" variant="caption">
+          Trending on CoinGecko
+        </Txt>
+        <Txt tone="muted" variant="caption">
+          24h
+        </Txt>
+      </View>
+      {rows.map((row) => (
+        <View
+          accessible
+          key={row.key}
+          style={{
+            alignItems: 'center',
+            borderTopColor: colors.line,
+            borderTopWidth: 1,
+            flexDirection: 'row',
+            gap: 10,
+            height: 48,
+          }}
+        >
+          <Txt numberOfLines={1} style={{ flex: 1 }} variant="label">
+            {row.name}
+            <Txt tone="muted" variant="small">{`  ${row.symbol}`}</Txt>
+          </Txt>
+          <Txt variant="mono">{formatUsd(row.usd)}</Txt>
+          <Txt
+            style={{ textAlign: 'right', width: 68 }}
+            tone={(row.change24h ?? 0) >= 0 ? 'gain' : 'loss'}
+            variant="mono"
+          >
+            {formatChange(row.change24h) ?? ''}
+          </Txt>
+        </View>
+      ))}
+    </View>
+  )
+}
 
 // Connects and proves ownership of the wallet in a single approval.
 export function WalletFeatureOnboarding({ wallet }: { wallet: ReturnType<typeof useWallet> }) {
@@ -54,100 +95,60 @@ export function WalletFeatureOnboarding({ wallet }: { wallet: ReturnType<typeof 
   }
 
   return (
-    <View style={{ flex: 1, gap: 28, justifyContent: 'space-between', paddingTop: 12 }}>
-      <View style={{ gap: 28 }}>
-        <Reveal>
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
-            <Mark size={30} />
-            <Txt variant="heading">Snapcap</Txt>
-          </View>
-        </Reveal>
-        <Reveal index={1}>
-          <View style={{ gap: 12 }}>
-            <Txt style={{ fontSize: 44, lineHeight: 44 }} variant="display">
-              Point at it. See its market.
-            </Txt>
-            <Txt tone="muted">Snapcap finds the real token behind what your camera sees, priced live by CoinGecko.</Txt>
-          </View>
-        </Reveal>
-        <Reveal index={2}>
-          {/* What the scanner does, live: a real $WIF tag with its current price. */}
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            pointerEvents="none"
-            style={{ backgroundColor: colors.hero, borderRadius: 28, padding: 8 }}
-          >
-            <Brackets color={colors.lime} inset={4}>
-              <View style={{ alignItems: 'center', height: 190, paddingTop: 26 }}>
-                <Txt style={{ color: colors.onHero, fontSize: 40, lineHeight: 44 }} variant="display">
-                  $WIF
-                </Txt>
-                <View style={{ height: 110, marginTop: 14, width: LABEL_WIDTH }}>
-                  <ScanUiLabel
-                    onPress={() => undefined}
-                    query={{ kind: 'ticker', query: 'WIF' }}
-                    x={LABEL_WIDTH / 2}
-                    y={6}
-                  />
-                </View>
-              </View>
-            </Brackets>
-          </View>
-        </Reveal>
-        <View style={{ gap: 12 }}>
-          {STEPS.map((step, index) => (
-            <Reveal index={index + 3} key={step.title}>
-              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 14 }}>
-                <View
-                  style={{
-                    alignItems: 'center',
-                    backgroundColor: colors.limeWash,
-                    borderRadius: 14,
-                    height: 44,
-                    justifyContent: 'center',
-                    width: 44,
-                  }}
-                >
-                  <Ionicons color={colors.limeText} name={step.icon} size={22} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Txt variant="label">{step.title}</Txt>
-                  <Txt tone="muted" variant="small">
-                    {step.body}
-                  </Txt>
-                </View>
-              </View>
-            </Reveal>
-          ))}
+    <View style={{ gap: 14, paddingTop: 4 }}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', height: 44 }}>
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+          <Mark size={28} />
+          <Txt variant="heading">Snapcap</Txt>
         </View>
+        <Txt tone="muted" variant="caption">
+          Devnet
+        </Txt>
       </View>
 
-      <Reveal index={6}>
-        <View style={{ gap: 14 }}>
-          {seeker ? (
-            <SeekerConnectButton
-              enabled={!seekerBusy}
-              onPress={() => void handleSeeker()}
-              style={{ height: 56 }}
-              theme={isDark ? 'dark' : 'light'}
-              variant="sign-in"
-            />
-          ) : null}
-          <WalletUiConnectButton connect={handleSignIn}>
-            {seeker ? 'Use another wallet' : 'Connect wallet'}
-          </WalletUiConnectButton>
-          <Txt style={{ textAlign: 'center' }} tone="muted" variant="caption">
-            Works with Seeker, Phantom, Solflare and any Solana mobile wallet.
-          </Txt>
-          <Txt style={{ textAlign: 'center' }} tone="muted" variant="caption">
-            What you spot is public, shown with your wallet address.
-          </Txt>
-          <Pill align="center" dot tone="mint">
-            Devnet. Test SOL, no real funds.
-          </Pill>
+      {/* Connecting is the first thing on the screen. */}
+      {seeker ? (
+        <SeekerConnectButton
+          enabled={!seekerBusy}
+          onPress={() => void handleSeeker()}
+          style={{ height: 56 }}
+          theme={isDark ? 'dark' : 'light'}
+          variant="sign-in"
+        />
+      ) : null}
+      <WalletUiConnectButton connect={handleSignIn}>
+        {seeker ? 'Use another wallet' : 'Connect wallet'}
+      </WalletUiConnectButton>
+      <Txt style={{ marginTop: -6, textAlign: 'center' }} tone="muted" variant="caption">
+        Seeker, Phantom, Solflare or any Solana mobile wallet.
+      </Txt>
+
+      <Reveal>
+        <Txt style={{ marginTop: 10 }} variant="display">
+          The market behind anything you point your camera at.
+        </Txt>
+      </Reveal>
+      <Reveal index={1}>
+        <Trending />
+      </Reveal>
+      <Reveal index={2}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {FEATURES.map((feature) => (
+            <View
+              key={feature.label}
+              style={{ backgroundColor: colors.surface, borderRadius: 14, flex: 1, gap: 6, padding: 12 }}
+            >
+              <Ionicons color={colors.ink} name={feature.icon} size={20} />
+              <Txt style={{ lineHeight: 18 }} variant="label">
+                {feature.label}
+              </Txt>
+            </View>
+          ))}
         </View>
       </Reveal>
+      <Txt style={{ textAlign: 'center' }} tone="muted" variant="caption">
+        Test SOL, no real funds. What you spot is public, shown with your wallet address.
+      </Txt>
     </View>
   )
 }

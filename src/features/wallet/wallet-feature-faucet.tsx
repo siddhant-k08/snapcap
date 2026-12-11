@@ -62,7 +62,7 @@ export function WalletFeatureFaucet({ account }: { account: WalletAccount }) {
   }
 
   return funding.isFetching ? (
-    <Txt tone="mint" variant="small">
+    <Txt tone="gain" variant="small">
       Sending you free test SOL…
     </Txt>
   ) : null

@@ -32,20 +32,20 @@ export function WalletFeatureAccount({ account }: { account: WalletAccount }) {
         scale={0.98}
         style={{ flex: 1, gap: 2 }}
       >
-        <Txt numberOfLines={1} variant="title">
+        <Txt numberOfLines={1} variant="label">
           {skrDomain ?? short(account.address)}
         </Txt>
-        <Txt tone="muted" variant="small">
+        <Txt tone="muted" variant="caption">
           {skrDomain
             ? `${short(account.address)} in ${title(account.label ?? 'your wallet')}`
             : `Connected with ${title(account.label ?? 'your wallet')}`}
         </Txt>
       </Press>
-      <View style={{ alignItems: 'flex-end', gap: 6 }}>
-        <Pill dot tone={cluster.id === 'solana:mainnet' ? 'warn' : 'mint'}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        <Pill dot tone={cluster.id === 'solana:mainnet' ? 'warn' : 'gain'}>
           {cluster.label}
         </Pill>
-        {isSeekerVerified ? <Pill tone="lime">Seeker</Pill> : null}
+        {isSeekerVerified ? <Pill tone="ink">Seeker</Pill> : null}
       </View>
       {open ? (
         <ProfileSheet

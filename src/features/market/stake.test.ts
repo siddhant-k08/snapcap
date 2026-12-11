@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { Holding } from './portfolio.ts'
-import { earnedLabel, type Position, positionsFor, stakeError, withStaked } from './stake.ts'
+import { earnedLabel, type Position, positionsFor, stakedValue, stakeError, walletUnits, withStaked } from './stake.ts'
 
 const position: Position = {
   amount: '2000000000',
@@ -66,4 +66,17 @@ test('keeps a stake between 0.001 and 0.25 SOL by its value', () => {
   assert.equal(stakeError(undefined), undefined)
   assert.match(stakeError(0.0009)!, /at least 0.001 SOL/)
   assert.match(stakeError(0.26)!, /at most 0.25 SOL/)
+})
+
+test('splits a find into what is in the wallet and what is staked', () => {
+  const [find] = withStaked([holding], [{ ...position, earnedTokens: '500000000' }])
+  assert.equal(walletUnits(find), 3_000_000_000n)
+  assert.deepEqual(
+    stakedValue([find], () => 2, 100),
+    { earnedUsd: 1, usd: 4 },
+  )
+  assert.deepEqual(
+    stakedValue([find], () => undefined, 100),
+    { earnedUsd: 0, usd: 0 },
+  )
 })

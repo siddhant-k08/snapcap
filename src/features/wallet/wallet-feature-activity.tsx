@@ -77,10 +77,10 @@ function groupTransactionsByDate(transactions: readonly WalletActivityTransactio
 
 function getTransactionStatus(transaction: WalletActivityTransaction): {
   label: string
-  tone: 'loss' | 'mint' | 'muted'
+  tone: 'loss' | 'gain' | 'muted'
 } {
   if (transaction.err) return { label: 'Failed', tone: 'loss' }
-  if (transaction.confirmationStatus === 'finalized') return { label: 'Finalized', tone: 'mint' }
+  if (transaction.confirmationStatus === 'finalized') return { label: 'Finalized', tone: 'gain' }
   return { label: transaction.confirmationStatus === 'confirmed' ? 'Confirmed' : 'Pending', tone: 'muted' }
 }
 

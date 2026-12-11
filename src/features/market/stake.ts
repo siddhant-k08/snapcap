@@ -60,3 +60,28 @@ export function stakeError(sol: number | undefined) {
   if (sol > 0.25) return 'A stake can be worth at most 0.25 SOL.'
   return undefined
 }
+
+/** What is in the wallet and not staked, in base units. */
+export const walletUnits = (find: Find) =>
+  find.staked.reduce((left, position) => left - BigInt(position.amount), BigInt(find.units))
+
+/** The dollar value of everything staked, and of what it has earned. */
+export function stakedValue(
+  finds: Find[],
+  priceOf: (find: Find) => number | undefined,
+  solUsd: number | null | undefined,
+) {
+  let usd = 0
+  let earnedUsd = 0
+  for (const find of finds) {
+    const price = priceOf(find) ?? 0
+    for (const position of find.staked) {
+      usd += (Number(position.amount) / 1e9) * price
+      earnedUsd +=
+        position.earnedTokens !== '0'
+          ? (Number(position.earnedTokens) / 1e9) * price
+          : (Number(position.earnedLamports) / 1e9) * (solUsd ?? 0)
+    }
+  }
+  return { earnedUsd, usd }
+}
