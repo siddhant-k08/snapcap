@@ -26,9 +26,9 @@ async function confirmSignature(
         value: [status],
       } = await rpc.getSignatureStatuses([signature]).send()
       // A transaction that landed and failed still has a confirmation status, so check the error first.
-      if (status?.err) throw new ChainError('The purchase failed on chain.')
+      if (status?.err) throw new ChainError('The trade failed on chain.')
       if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') return
-      if (expired) throw new ChainError('The purchase expired before it was confirmed. Try again.')
+      if (expired) throw new ChainError('The trade expired before it was confirmed. Try again.')
       expired = (await rpc.getBlockHeight({ commitment: 'confirmed' }).send()) > lastValidBlockHeight
     } catch (error) {
       // Network calls can fail for a moment as the app returns from the wallet; keep polling through that.
@@ -49,7 +49,7 @@ export interface Sold {
   signature: string
 }
 
-const assetBody = (asset: Candidate) => ({
+export const assetBody = (asset: Candidate) => ({
   coinId: asset.coinId,
   name: asset.name,
   solanaMint: asset.solanaMint,
@@ -57,11 +57,11 @@ const assetBody = (asset: Candidate) => ({
 })
 
 /** Prepares a trade on the backend, has the wallet sign and send it, and waits until it lands. */
-function useTrade() {
+export function useTrade() {
   const { account, client, signAndSend } = useWallet()
 
-  async function prepare(body: object, failure: string) {
-    const response = await fetch(`${FUNCTIONS_URL}/buy`, {
+  async function prepare(body: object, failure: string, fn: 'buy' | 'stake' = 'buy') {
+    const response = await fetch(`${FUNCTIONS_URL}/${fn}`, {
       body: JSON.stringify(body),
       headers: { 'content-type': 'application/json' },
       method: 'POST',
@@ -86,12 +86,13 @@ function useTrade() {
   return { account, balance, prepare, signAndConfirm }
 }
 
-function useRefreshWallet() {
+export function useRefreshWallet() {
   const queryClient = useQueryClient()
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['get-balance'] }),
       queryClient.invalidateQueries({ queryKey: ['holdings'] }),
+      queryClient.invalidateQueries({ queryKey: ['positions'] }),
     ])
 }
 
