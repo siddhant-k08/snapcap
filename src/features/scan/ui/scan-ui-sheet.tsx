@@ -21,7 +21,7 @@ import { formatChange, formatUsd, plural } from '@/features/scan/ui/format'
 import type { Selection } from '@/features/scan/ui/scan-ui-label'
 import { ScanUiShare } from '@/features/scan/ui/scan-ui-share'
 import { ScanUiStats } from '@/features/scan/ui/scan-ui-stats'
-import { TradePanel } from '@/features/scan/ui/scan-ui-trade'
+import { type Side, TradePanel } from '@/features/scan/ui/scan-ui-trade'
 import { Sparkline } from '@/features/scan/ui/sparkline'
 import { Avatar } from '@/features/ui/avatar'
 import { useColors } from '@/features/ui/colors'
@@ -135,8 +135,8 @@ export function ScanUiSheet({
   record = true,
   selection,
 }: {
-  /** Open on the Sell side, as when tapping a holding in the Wallet. */
-  initialSide?: 'buy' | 'sell'
+  /** Open on the Sell or Stake side, as when tapping a holding in the Wallet. */
+  initialSide?: Side
   onClose: () => void
   /** False when reopening a scan from the feed, so it is not added twice. */
   record?: boolean

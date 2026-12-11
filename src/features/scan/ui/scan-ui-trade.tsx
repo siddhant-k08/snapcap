@@ -7,6 +7,7 @@ import { useBuy, useSell } from '@/features/market/data-access/use-buy'
 import { useHoldings } from '@/features/market/data-access/use-holdings'
 import { useJupiterQuote } from '@/features/market/data-access/use-jupiter'
 import { useSolPrice } from '@/features/market/data-access/use-sol-price'
+import { usePositions } from '@/features/market/data-access/use-stake'
 import {
   BUY_OPTIONS,
   DEFAULT_BUY,
@@ -15,17 +16,21 @@ import {
   formatTokenAmount,
   holdingFor,
   parseSolAmount,
-  parseTokenAmount,
-  sellUnits,
 } from '@/features/market/estimate'
 import { quoteLine, swapUrl } from '@/features/market/jupiter'
 import type { Candidate } from '@/features/market/resolve'
+import { positionsFor } from '@/features/market/stake'
 import { formatUsd } from '@/features/scan/ui/format'
+import { type Share, ShareAmountPicker, shareUnits } from '@/features/scan/ui/scan-ui-amount'
+import { StakePanel } from '@/features/scan/ui/scan-ui-stake'
+import { explorerTx } from '@/features/scan/ui/scan-ui-staked'
 import { Button } from '@/features/ui/button'
 import { FONT, useColors } from '@/features/ui/colors'
 import { Press } from '@/features/ui/press'
 import { Segmented } from '@/features/ui/segmented'
 import { Txt } from '@/features/ui/text'
+
+export type Side = 'buy' | 'sell' | 'stake'
 
 function BuyPanel({
   asset,
@@ -229,31 +234,24 @@ function BuyPanel({
   )
 }
 
-const PERCENTS = [25, 50, 100] as const
-const explorer = (signature: string) => `https://explorer.solana.com/tx/${signature}?cluster=devnet`
-
 function SellPanel({
   asset,
   assetUsd,
   held,
   onFocusAmount,
-  onSold,
 }: {
   asset: Candidate
   assetUsd: number
   /** What the wallet holds, in exact base units. */
   held: bigint
   onFocusAmount: () => void
-  /** Told when a sale lands, so the panel can stay up to show it even if nothing is left. */
-  onSold: () => void
 }) {
   const colors = useColors()
   const sell = useSell(asset)
   const solUsd = useSolPrice().data?.usd
-  const [choice, setChoice] = useState<(typeof PERCENTS)[number] | 'custom'>(100)
+  const [choice, setChoice] = useState<Share>(100)
   const [customText, setCustomText] = useState('')
-  const custom = choice === 'custom' ? parseTokenAmount(customText, held) : undefined
-  const units = choice === 'custom' ? (custom && 'units' in custom ? custom.units : undefined) : sellUnits(held, choice)
+  const { error, units } = shareUnits(choice, customText, held, 'sell')
   const preview = units === undefined ? undefined : estimateSale({ assetUsd, solUsd, units })
   const amount = (value: bigint) => formatTokenAmount(Number(value) / 1e9)
 
@@ -277,7 +275,7 @@ function SellPanel({
           {`Sold all your ${asset.symbol} for ${formatTokenAmount(Number(sell.data.lamports) / 1e9)} SOL. `}
           <Txt
             accessibilityRole="link"
-            onPress={() => void Linking.openURL(explorer(sell.data.signature))}
+            onPress={() => void Linking.openURL(explorerTx(sell.data.signature))}
             tone="lime"
             variant="small"
           >
@@ -287,17 +285,6 @@ function SellPanel({
       </View>
     )
   }
-
-  const chip = (selected: boolean) => ({
-    alignItems: 'center' as const,
-    backgroundColor: selected ? colors.lime : 'transparent',
-    borderColor: selected ? colors.lime : colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flex: 1,
-    height: 38,
-    justifyContent: 'center' as const,
-  })
 
   return (
     <View
@@ -313,82 +300,24 @@ function SellPanel({
       <Txt tone="muted" variant="small">
         {`You hold ${amount(held)} ${asset.symbol}`}
       </Txt>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6 }}>
-        {PERCENTS.map((percent) => (
-          <Press
-            accessibilityLabel={`Sell ${percent}%`}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: choice === percent }}
-            disabled={sell.isPending}
-            key={percent}
-            onPress={() => {
-              setChoice(percent)
-              sell.reset()
-            }}
-            style={chip(choice === percent)}
-          >
-            <Txt style={{ color: choice === percent ? colors.onLime : colors.ink, fontSize: 13 }} variant="mono">
-              {percent === 100 ? 'All' : `${percent}%`}
-            </Txt>
-          </Press>
-        ))}
-        <Press
-          accessibilityLabel="Custom amount"
-          accessibilityRole="radio"
-          accessibilityState={{ selected: choice === 'custom' }}
-          disabled={sell.isPending}
-          onPress={() => {
-            setChoice('custom')
-            sell.reset()
-          }}
-          style={[chip(choice === 'custom'), { flex: 1.3 }]}
-        >
-          <Txt style={{ color: choice === 'custom' ? colors.onLime : colors.ink, fontSize: 13 }} variant="label">
-            Custom
-          </Txt>
-        </Press>
-      </View>
-      {choice === 'custom' ? (
-        <View style={{ gap: 6 }}>
-          <View
-            style={{
-              alignItems: 'center',
-              backgroundColor: colors.surface,
-              borderColor: custom && 'error' in custom && customText ? colors.loss : colors.line,
-              borderRadius: 14,
-              borderWidth: 1,
-              flexDirection: 'row',
-              height: 48,
-              paddingHorizontal: 14,
-            }}
-          >
-            <TextInput
-              accessibilityLabel={`Amount of ${asset.symbol} to sell`}
-              autoFocus
-              editable={!sell.isPending}
-              inputMode="decimal"
-              keyboardType="decimal-pad"
-              onChangeText={(text) => {
-                setCustomText(text)
-                sell.reset()
-              }}
-              onFocus={onFocusAmount}
-              placeholder={amount(held / 2n)}
-              placeholderTextColor={colors.faint}
-              style={{ color: colors.ink, flex: 1, fontFamily: FONT.mono, fontSize: 17, padding: 0 }}
-              value={customText}
-            />
-            <Txt tone="muted" variant="mono">
-              {asset.symbol}
-            </Txt>
-          </View>
-          {custom && 'error' in custom && customText ? (
-            <Txt tone="loss" variant="caption">
-              {custom.error}
-            </Txt>
-          ) : null}
-        </View>
-      ) : null}
+      <ShareAmountPicker
+        action="Sell"
+        busy={sell.isPending}
+        choice={choice}
+        error={error}
+        held={held}
+        onChoice={(next) => {
+          setChoice(next)
+          sell.reset()
+        }}
+        onFocusAmount={onFocusAmount}
+        onText={(next) => {
+          setCustomText(next)
+          sell.reset()
+        }}
+        symbol={asset.symbol}
+        text={customText}
+      />
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Txt tone="muted" variant="small">
@@ -423,7 +352,7 @@ function SellPanel({
               ? 'Enter an amount'
               : `Sell ${amount(units)} ${asset.symbol}`
         }
-        onPress={() => units !== undefined && sell.mutate(units, { onSuccess: onSold })}
+        onPress={() => units !== undefined && sell.mutate(units)}
         size="lg"
       />
       {sell.data ? (
@@ -433,7 +362,7 @@ function SellPanel({
             {`Sold for ${formatTokenAmount(Number(sell.data.lamports) / 1e9)} SOL. `}
             <Txt
               accessibilityRole="link"
-              onPress={() => void Linking.openURL(explorer(sell.data.signature))}
+              onPress={() => void Linking.openURL(explorerTx(sell.data.signature))}
               tone="lime"
               variant="small"
             >
@@ -453,7 +382,7 @@ function SellPanel({
   )
 }
 
-/** Buy, or sell what you hold: Sell only appears once the wallet holds this token. */
+/** Buy, or sell and stake what you hold: those appear once the wallet holds this token. */
 export function TradePanel({
   asset,
   assetUsd,
@@ -462,35 +391,37 @@ export function TradePanel({
 }: {
   asset: Candidate
   assetUsd: number
-  initialSide?: 'buy' | 'sell'
+  initialSide?: Side
   onFocusAmount: () => void
 }) {
   const holding = holdingFor(useHoldings().data?.holdings ?? [], asset)
   const held = holding ? BigInt(holding.units) : 0n
-  const [side, setSide] = useState<'buy' | 'sell'>(initialSide)
-  const [sold, setSold] = useState(false)
-  // After selling everything, stay on Sell to show the receipt until the sheet closes.
-  const showing = held > 0n || sold ? side : 'buy'
+  const stakes = usePositions().data
+  const positions = positionsFor(stakes?.positions ?? [], asset)
+  const [side, setSide] = useState<Side>(initialSide)
+  // The chosen tab stays even when nothing is left in it. Selling or unstaking empties it while the wallet is
+  // still refreshing, and leaving then would throw away the receipt.
+  const canSell = held > 0n || side === 'sell'
+  const canStake = held > 0n || positions.length > 0 || side === 'stake'
+  const options: { label: string; value: Side }[] = [
+    { label: 'Buy', value: 'buy' },
+    ...(canSell ? [{ label: 'Sell', value: 'sell' as const }] : []),
+    ...(canStake ? [{ label: 'Stake', value: 'stake' as const }] : []),
+  ]
 
   return (
     <View style={{ gap: 10 }}>
-      {held > 0n ? (
-        <Segmented
-          onChange={setSide}
-          options={[
-            { label: 'Buy', value: 'buy' },
-            { label: 'Sell', value: 'sell' },
-          ]}
-          value={showing}
-        />
-      ) : null}
-      {showing === 'sell' ? (
-        <SellPanel
+      {options.length > 1 ? <Segmented onChange={setSide} options={options} value={side} /> : null}
+      {side === 'sell' ? (
+        <SellPanel asset={asset} assetUsd={assetUsd} held={held} onFocusAmount={onFocusAmount} />
+      ) : side === 'stake' ? (
+        <StakePanel
           asset={asset}
           assetUsd={assetUsd}
           held={held}
+          nextRewardHours={stakes?.nextRewardHours}
           onFocusAmount={onFocusAmount}
-          onSold={() => setSold(true)}
+          positions={positions}
         />
       ) : (
         <BuyPanel asset={asset} assetUsd={assetUsd} onFocusAmount={onFocusAmount} />
