@@ -16,6 +16,8 @@ and then work out which of the 30 tokens called WIF is the real one. Snapcap doe
   </tr>
 </table>
 
+*These clips were recorded on an Android emulator, which can only point its camera at a still image. On a real phone the scanner reads text live as you move the camera, and it works the same way a finished app would.*
+
 Everything runs on Solana devnet with test SOL. There's no real money in it anywhere.
 
 ## What it does
