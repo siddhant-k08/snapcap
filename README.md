@@ -8,6 +8,14 @@ and then work out which of the 30 tokens called WIF is the real one. Snapcap doe
 
 ![Screens from the app](docs/redesign.png)
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/scan.gif" width="260" alt="Scanning a screen of tickers, then opening a token"><br>Scan a screen, tap a tag</td>
+    <td align="center"><img src="docs/buy.gif" width="260" alt="Buying a token and approving it in the wallet"><br>Buy, approve in your wallet</td>
+    <td align="center"><img src="docs/stake.gif" width="260" alt="Staking part of a holding"><br>Stake what you hold</td>
+  </tr>
+</table>
+
 Everything runs on Solana devnet with test SOL. There's no real money in it anywhere.
 
 ## What it does
